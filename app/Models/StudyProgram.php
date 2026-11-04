@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class StudyProgram extends Model
+{
+    protected $fillable = [
+        'institution_id',
+        'name',
+        'code',
+        'education_level',
+        'total_semesters',
+        'description',
+        'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'total_semesters' => 'integer',
+        ];
+    }
+
+    public function institution(): BelongsTo
+    {
+        return $this->belongsTo(Institution::class);
+    }
+}

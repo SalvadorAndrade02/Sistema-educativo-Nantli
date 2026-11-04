@@ -40,10 +40,13 @@ class Institution extends Model
             ->withTimestamps();
     }
 
-
     public function academicCycles(): HasMany
     {
         return $this->hasMany(AcademicCycle::class);
     }
 
+    public function studyPrograms(): HasMany
+    {
+        return $this->hasMany(StudyProgram::class);
+    }
 }

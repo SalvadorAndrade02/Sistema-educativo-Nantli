@@ -6,6 +6,7 @@ use App\Livewire\Academic\Cycles\CreateCycle;
 use App\Livewire\Academic\Cycles\ManagePeriods;
 use App\Livewire\Academic\Cycles\EditPeriod;
 use App\Livewire\Academic\Cycles\EditCycle;
+use App\Livewire\Academic\Programs\ManagePrograms;
 
 Route::redirect('/', '/dashboard');
 
@@ -59,6 +60,11 @@ Route::middleware([
         '/academic/cycles/{cycle}/edit',
         EditCycle::class
     )->name('academic.cycles.edit');
+
+    Route::livewire(
+        '/academic/programs',
+        ManagePrograms::class
+    )->name('academic.programs.index');
 });
 
 Route::post('/logout', [
