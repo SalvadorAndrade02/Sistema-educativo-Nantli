@@ -271,21 +271,35 @@
                                             <td class="px-6 py-4">
                                                 <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
                                                     {{ match ($cycle->status) {
-                                                        'draft' => 'Borrador',
-                                                        'active' => 'Activo',
-                                                        'closed' => 'Cerrado',
-                                                        default => 'Desconocido',
-                                                    } }}
+                            'draft' => 'Borrador',
+                            'active' => 'Activo',
+                            'closed' => 'Cerrado',
+                            default => 'Desconocido',
+                        } }}
                                                 </span>
                                             </td>
 
+
                                             <td class="px-6 py-4">
-                                                <a href="{{ route('academic.cycles.periods', [
-                                                    'cycle' => $cycle->id
-                                                ]) }}" class="inline-flex items-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-sky-700 transition hover:bg-slate-50">
-                                                    Configurar periodos
-                                                </a>
+                                                <div class="flex flex-wrap items-center gap-2">
+
+                                                    @if ($cycle->status === 'draft')
+                                                                                <a href="{{ route('academic.cycles.edit', [
+                                                            'cycle' => $cycle->id
+                                                        ]) }}" class="inline-flex items-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-sky-700 transition hover:bg-slate-50">
+                                                                                    Editar ciclo
+                                                                                </a>
+                                                    @endif
+
+                                                    <a href="{{ route('academic.cycles.periods', [
+                            'cycle' => $cycle->id
+                        ]) }}" class="inline-flex items-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                                                        Ver periodos
+                                                    </a>
+
+                                                </div>
                                             </td>
+
 
                                         </tr>
                     @empty

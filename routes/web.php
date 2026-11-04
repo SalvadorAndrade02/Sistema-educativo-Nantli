@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Livewire\Academic\Cycles\CreateCycle;
 use App\Livewire\Academic\Cycles\ManagePeriods;
 use App\Livewire\Academic\Cycles\EditPeriod;
+use App\Livewire\Academic\Cycles\EditCycle;
 
 Route::redirect('/', '/dashboard');
 
@@ -39,7 +40,6 @@ Route::middleware([
         ]);
     })->name('dashboard');
 
-
     Route::livewire(
         '/academic/cycles/create',
         CreateCycle::class
@@ -54,6 +54,11 @@ Route::middleware([
         '/academic/periods/{period}/edit',
         EditPeriod::class
     )->name('academic.periods.edit');
+
+    Route::livewire(
+        '/academic/cycles/{cycle}/edit',
+        EditCycle::class
+    )->name('academic.cycles.edit');
 });
 
 Route::post('/logout', [
