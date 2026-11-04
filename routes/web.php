@@ -9,6 +9,7 @@ use App\Livewire\Academic\Cycles\EditCycle;
 use App\Livewire\Academic\Programs\ManagePrograms;
 use App\Livewire\Academic\Groups\ManageGroups;
 use App\Livewire\Academic\Subjects\ManageSubjects;
+use App\Livewire\Academic\StudyPlans\ManageStudyPlans;
 
 Route::redirect('/', '/dashboard');
 
@@ -77,6 +78,11 @@ Route::middleware([
         '/academic/subjects',
         ManageSubjects::class
     )->name('academic.subjects.index');
+
+    Route::livewire(
+        '/academic/study-plans',
+        ManageStudyPlans::class
+    )->name('academic.study-plans.index');
 });
 
 Route::post('/logout', [

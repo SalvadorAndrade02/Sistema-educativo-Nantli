@@ -42,7 +42,7 @@
                 @can('academic.configure')
                             <a href="{{ route('academic.programs.index') }}" @if (request()->routeIs('academic.programs.*'))
                             aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                                                                   {{ request()->routeIs('academic.programs.*')
+                                                                                                           {{ request()->routeIs('academic.programs.*')
                     ? 'bg-white/10 font-semibold'
                     : 'text-slate-200' }}">
 
@@ -53,7 +53,7 @@
                 @can('academic.configure')
                             <a href="{{ route('academic.groups.index') }}" @if (request()->routeIs('academic.groups.*'))
                             aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                                           {{ request()->routeIs('academic.groups.*')
+                                                                                   {{ request()->routeIs('academic.groups.*')
                     ? 'bg-white/10 font-semibold'
                     : 'text-slate-200' }}">
 
@@ -64,11 +64,21 @@
                 @can('academic.configure')
                             <a href="{{ route('academic.subjects.index') }}" @if (request()->routeIs('academic.subjects.*'))
                             aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                   {{ request()->routeIs('academic.subjects.*')
+                                                           {{ request()->routeIs('academic.subjects.*')
                     ? 'bg-white/10 font-semibold'
                     : 'text-slate-200' }}">
 
                                 Asignaturas
+                            </a>
+                @endcan
+
+                @can('academic.configure')
+                            <a href="{{ route('academic.study-plans.index') }}" @if (request()->routeIs('academic.study-plans.*'))
+                            aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                   {{ request()->routeIs('academic.study-plans.*')
+                    ? 'bg-white/10 font-semibold'
+                    : 'text-slate-200' }}">
+                                Planes de estudio
                             </a>
                 @endcan
 

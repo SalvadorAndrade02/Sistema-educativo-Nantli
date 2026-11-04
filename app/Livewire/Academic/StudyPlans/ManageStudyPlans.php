@@ -1,0 +1,294 @@
+<?php
+
+namespace App\Livewire\Academic\StudyPlans;
+
+use App\Models\StudyPlan;
+use App\Models\StudyProgram;
+use App\Models\Subject;
+use App\Services\InstitutionAccessService;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Livewire\Component;
+
+class ManageStudyPlans extends Component
+{
+    public string $programId = '';
+    public string $name = '';
+    public string $code = '';
+    public string $version = '1';
+    public string $description = '';
+
+    public string $selectedPlanId = '';
+    public string $subjectId = '';
+    public string $semester = '';
+
+    private function institutionId(): int
+    {
+        return app(InstitutionAccessService::class)
+            ->authorize('academic.configure');
+    }
+
+    public function updatedSelectedPlanId(): void
+    {
+        $this->subjectId = '';
+        $this->semester = '';
+    }
+
+    public function savePlan(): void
+    {
+        $institutionId = $this->institutionId();
+
+        $this->code = strtoupper(trim($this->code));
+
+        $data = $this->validate([
+            'programId' => ['required', 'integer'],
+            'name' => ['required', 'string', 'min:4', 'max:150'],
+            'code' => [
+                'required',
+                'string',
+                'max:50',
+                'regex:/^[A-Z0-9_-]+$/',
+            ],
+            'version' => ['required', 'integer', 'between:1,9999'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        try {
+            $plan = DB::transaction(function () use ($data, $institutionId) {
+                $program = StudyProgram::query()
+                    ->where('institution_id', $institutionId)
+                    ->where('education_level', 'university')
+                    ->where('status', 'active')
+                    ->find($data['programId']);
+
+                if (!$program) {
+                    throw ValidationException::withMessages([
+                        'programId' => 'Selecciona una carrera válida.',
+                    ]);
+                }
+
+                $exists = StudyPlan::query()
+                    ->where('study_program_id', $program->id)
+                    ->where(function ($query) use ($data) {
+                        $query->where('code', $data['code'])
+                            ->orWhere('version', $data['version']);
+                    })
+                    ->exists();
+
+                if ($exists) {
+                    throw ValidationException::withMessages([
+                        'code' => 'La clave o versión ya existe en esta carrera.',
+                    ]);
+                }
+
+                return StudyPlan::create([
+                    'study_program_id' => $program->id,
+                    'name' => trim($data['name']),
+                    'code' => $data['code'],
+                    'version' => (int) $data['version'],
+                    'description' => trim($data['description'] ?? ''),
+                    'status' => 'draft',
+                ]);
+            });
+
+        } catch (QueryException $exception) {
+            if (
+                ($exception->errorInfo[0] ?? null) === '23000'
+                && ($exception->errorInfo[1] ?? null) === 1062
+            ) {
+                throw ValidationException::withMessages([
+                    'code' => 'La clave o versión ya fue registrada.',
+                ]);
+            }
+
+            throw $exception;
+        }
+
+        session()->flash(
+            'success',
+            'Plan de estudios creado correctamente.'
+        );
+
+        $this->redirectRoute(
+            'academic.study-plans.index',
+            ['plan' => $plan->id],
+            navigate: false
+        );
+    }
+
+    public function addSubject(): void
+    {
+        $institutionId = $this->institutionId();
+
+        $data = $this->validate([
+            'selectedPlanId' => ['required', 'integer'],
+            'subjectId' => ['required', 'integer'],
+            'semester' => ['required', 'integer', 'between:1,12'],
+        ]);
+
+        try {
+            DB::transaction(function () use ($data, $institutionId) {
+                $plan = StudyPlan::query()
+                    ->whereHas('studyProgram', function ($query) use ($institutionId) {
+                        $query->where('institution_id', $institutionId);
+                    })
+                    ->whereKey($data['selectedPlanId'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$plan || $plan->status !== 'draft') {
+                    throw ValidationException::withMessages([
+                        'selectedPlanId' => 'El plan no está disponible para edición.',
+                    ]);
+                }
+
+                $program = $plan->studyProgram;
+
+                if (
+                    (int) $data['semester'] >
+                    $program->total_semesters
+                ) {
+                    throw ValidationException::withMessages([
+                        'semester' => 'El semestre supera la duración de la carrera.',
+                    ]);
+                }
+
+                $subject = Subject::query()
+                    ->where('institution_id', $institutionId)
+                    ->where('education_level', 'university')
+                    ->where('status', 'active')
+                    ->find($data['subjectId']);
+
+                if (!$subject) {
+                    throw ValidationException::withMessages([
+                        'subjectId' => 'La asignatura no está disponible.',
+                    ]);
+                }
+
+                if (
+                    $plan->planSubjects()
+                        ->where('subject_id', $subject->id)
+                        ->exists()
+                ) {
+                    throw ValidationException::withMessages([
+                        'subjectId' => 'Esta materia ya pertenece al plan.',
+                    ]);
+                }
+
+                $position = (int) $plan->planSubjects()
+                    ->where('semester', $data['semester'])
+                    ->max('position') + 1;
+
+                $plan->planSubjects()->create([
+                    'subject_id' => $subject->id,
+                    'semester' => (int) $data['semester'],
+                    'position' => $position,
+                ]);
+            });
+
+        } catch (QueryException $exception) {
+            if (
+                ($exception->errorInfo[0] ?? null) === '23000'
+                && ($exception->errorInfo[1] ?? null) === 1062
+            ) {
+                throw ValidationException::withMessages([
+                    'subjectId' => 'La materia ya fue agregada a este plan.',
+                ]);
+            }
+
+            throw $exception;
+        }
+
+        $this->subjectId = '';
+        $this->semester = '';
+
+        session()->flash(
+            'success',
+            'La asignatura se agregó al plan de estudios.'
+        );
+    }
+
+    public function render()
+    {
+        $institutionId = $this->institutionId();
+
+        $programs = StudyProgram::query()
+            ->where('institution_id', $institutionId)
+            ->where('education_level', 'university')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        $subjects = Subject::query()
+            ->where('institution_id', $institutionId)
+            ->where('education_level', 'university')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        $plans = StudyPlan::query()
+            ->whereHas('studyProgram', function ($query) use ($institutionId) {
+                $query->where('institution_id', $institutionId);
+            })
+            ->with('studyProgram:id,name,total_semesters')
+            ->orderByDesc('id')
+            ->get();
+
+        $selectedPlan = null;
+
+        if ($this->selectedPlanId !== '') {
+            $selectedPlan = StudyPlan::query()
+                ->whereHas('studyProgram', function ($query) use ($institutionId) {
+                    $query->where('institution_id', $institutionId);
+                })
+                ->with([
+                    'studyProgram',
+                    'planSubjects' => fn($query) =>
+                        $query->with('subject')
+                            ->orderBy('semester')
+                            ->orderBy('position'),
+                ])
+                ->find($this->selectedPlanId);
+        }
+
+        if ($selectedPlan && $selectedPlan->status !== 'draft') {
+            $this->subjectId = '';
+            $this->semester = '';
+        }
+
+        return view(
+            'livewire.academic.study-plans.manage-study-plans',
+            compact('programs', 'subjects', 'plans', 'selectedPlan')
+        )->layout('layouts.academic', [
+                    'title' => 'Planes de estudio',
+                ]);
+    }
+
+    public function mount(): void
+    {
+        $this->institutionId();
+
+        $requestedPlan = request()->query('plan');
+
+        if (
+            is_scalar($requestedPlan) &&
+            ctype_digit((string) $requestedPlan)
+        ) {
+            $institutionId = $this->institutionId();
+
+            $exists = StudyPlan::query()
+                ->whereHas(
+                    'studyProgram',
+                    fn($query) =>
+                        $query->where('institution_id', $institutionId)
+                )
+                ->whereKey((int) $requestedPlan)
+                ->exists();
+
+            if ($exists) {
+                $this->selectedPlanId = (string) $requestedPlan;
+            }
+        }
+    }
+}
