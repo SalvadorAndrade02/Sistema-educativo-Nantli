@@ -49,4 +49,9 @@ class Institution extends Model
     {
         return $this->hasMany(StudyProgram::class);
     }
+
+    public function subjects(): HasMany
+    {
+        return $this->hasMany(Subject::class);
+    }
 }

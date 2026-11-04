@@ -7,6 +7,8 @@ use App\Livewire\Academic\Cycles\ManagePeriods;
 use App\Livewire\Academic\Cycles\EditPeriod;
 use App\Livewire\Academic\Cycles\EditCycle;
 use App\Livewire\Academic\Programs\ManagePrograms;
+use App\Livewire\Academic\Groups\ManageGroups;
+use App\Livewire\Academic\Subjects\ManageSubjects;
 
 Route::redirect('/', '/dashboard');
 
@@ -65,6 +67,16 @@ Route::middleware([
         '/academic/programs',
         ManagePrograms::class
     )->name('academic.programs.index');
+
+    Route::livewire(
+        '/academic/groups',
+        ManageGroups::class
+    )->name('academic.groups.index');
+
+    Route::livewire(
+        '/academic/subjects',
+        ManageSubjects::class
+    )->name('academic.subjects.index');
 });
 
 Route::post('/logout', [

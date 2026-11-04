@@ -42,7 +42,7 @@
                 @can('academic.configure')
                             <a href="{{ route('academic.programs.index') }}" @if (request()->routeIs('academic.programs.*'))
                             aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                   {{ request()->routeIs('academic.programs.*')
+                                                                                   {{ request()->routeIs('academic.programs.*')
                     ? 'bg-white/10 font-semibold'
                     : 'text-slate-200' }}">
 
@@ -50,12 +50,30 @@
                             </a>
                 @endcan
 
+                @can('academic.configure')
+                            <a href="{{ route('academic.groups.index') }}" @if (request()->routeIs('academic.groups.*'))
+                            aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                                           {{ request()->routeIs('academic.groups.*')
+                    ? 'bg-white/10 font-semibold'
+                    : 'text-slate-200' }}">
+
+                                Grupos universitarios
+                            </a>
+                @endcan
+
+                @can('academic.configure')
+                            <a href="{{ route('academic.subjects.index') }}" @if (request()->routeIs('academic.subjects.*'))
+                            aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                   {{ request()->routeIs('academic.subjects.*')
+                    ? 'bg-white/10 font-semibold'
+                    : 'text-slate-200' }}">
+
+                                Asignaturas
+                            </a>
+                @endcan
+
                 <p class="px-4 pt-6 text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Próximamente
-                </p>
-
-                <p class="px-4 py-2 text-sm text-slate-400">
-                    Grupos y materias
                 </p>
 
                 <p class="px-4 py-2 text-sm text-slate-400">

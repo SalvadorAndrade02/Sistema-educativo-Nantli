@@ -50,4 +50,9 @@ class AcademicCycle extends Model
     {
         return $this->hasMany(GradingPeriod::class);
     }
+
+    public function schoolGroups(): HasMany
+    {
+        return $this->hasMany(SchoolGroup::class);
+    }
 }

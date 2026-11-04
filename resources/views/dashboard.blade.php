@@ -49,14 +49,33 @@
                     </a>
                 @endcan
 
+                @can('academic.configure')
+                            <a href="{{ route('academic.groups.index') }}" @if (request()->routeIs('academic.groups.*'))
+                            aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                                                       {{ request()->routeIs('academic.groups.*')
+                    ? 'bg-white/10 font-semibold'
+                    : 'text-slate-200' }}">
 
-                <p class="px-4 py-2 text-sm text-slate-400">
-                    Grupos y materias
-                </p>
+                                Grupos universitarios
+                            </a>
+                @endcan
 
                 <p class="px-4 py-2 text-sm text-slate-400">
                     Estudiantes
                 </p>
+
+
+                @can('academic.configure')
+                            <a href="{{ route('academic.subjects.index') }}" @if (request()->routeIs('academic.subjects.*'))
+                            aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                   {{ request()->routeIs('academic.subjects.*')
+                    ? 'bg-white/10 font-semibold'
+                    : 'text-slate-200' }}">
+
+                                Asignaturas
+                            </a>
+                @endcan
+
 
                 <p class="px-4 py-2 text-sm text-slate-400">
                     Docentes
