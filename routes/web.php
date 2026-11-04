@@ -1,7 +1,63 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
+use App\Livewire\Academic\Cycles\CreateCycle;
+use App\Livewire\Academic\Cycles\ManagePeriods;
+use App\Livewire\Academic\Cycles\EditPeriod;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::redirect('/', '/dashboard');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [
+        LoginController::class,
+        'show',
+    ])->name('login');
+
+    Route::post('/login', [
+        LoginController::class,
+        'store',
+    ])->name('login.store');
 });
+
+
+Route::middleware([
+    'auth',
+    'institution.active',
+])->group(function () {
+
+    Route::get('/dashboard', function () {
+        $institution = request()->attributes->get('institution');
+
+        abort_unless(
+            request()->user()->can('dashboard.view'),
+            403
+        );
+
+        return view('dashboard', [
+            'institution' => $institution,
+        ]);
+    })->name('dashboard');
+
+
+    Route::livewire(
+        '/academic/cycles/create',
+        CreateCycle::class
+    )->name('academic.cycles.create');
+
+    Route::livewire(
+        '/academic/cycles/{cycle}/periods',
+        ManagePeriods::class
+    )->name('academic.cycles.periods');
+
+    Route::livewire(
+        '/academic/periods/{period}/edit',
+        EditPeriod::class
+    )->name('academic.periods.edit');
+});
+
+Route::post('/logout', [
+    LoginController::class,
+    'destroy',
+])->middleware('auth')->name('logout');
+

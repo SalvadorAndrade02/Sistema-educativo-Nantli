@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\InstitutionMembership;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Spatie\Permission\Models\Role;
+
+class LoginController extends Controller
+{
+    public function show(): View
+    {
+        return view('auth.login');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $email = Str::lower(trim($credentials['email']));
+        $key = 'login:' . sha1($email . '|' . $request->ip());
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return back()->withErrors([
+                'email' => 'Demasiados intentos. Intenta más tarde.',
+            ])->onlyInput('email');
+        }
+
+        if (
+            !Auth::attempt([
+                'email' => $email,
+                'password' => $credentials['password'],
+            ])
+        ) {
+            RateLimiter::hit($key, 60);
+
+            return back()->withErrors([
+                'email' => 'Las credenciales no son correctas.',
+            ])->onlyInput('email');
+        }
+
+        $user = Auth::user();
+
+        $membership = InstitutionMembership::query()
+            ->with('institution')
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->whereHas('institution', function ($query) {
+                $query->where('status', 'active');
+            })
+            ->orderBy('id')
+            ->get()
+            ->first(function ($membership) use ($user) {
+                return Role::query()
+                    ->where('institution_id', $membership->institution_id)
+                    ->whereHas('users', function ($query) use ($user) {
+                        $query->where('users.id', $user->id);
+                    })
+                    ->exists();
+            });
+
+        if (!$membership) {
+            Auth::logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            RateLimiter::hit($key, 60);
+
+            return back()->withErrors([
+                'email' => 'No tienes acceso institucional activo.',
+            ])->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        $request->session()->put(
+            'institution_id',
+            $membership->institution_id
+        );
+
+        RateLimiter::clear($key);
+
+        return redirect()->route('dashboard');
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    }
+}
