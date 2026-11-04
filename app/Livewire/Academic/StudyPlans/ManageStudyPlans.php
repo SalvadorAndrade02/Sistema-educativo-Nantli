@@ -10,6 +10,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use App\Models\StudyPlanSubject;
+use Illuminate\Support\Carbon;
 
 class ManageStudyPlans extends Component
 {
@@ -206,6 +208,145 @@ class ManageStudyPlans extends Component
         session()->flash(
             'success',
             'La asignatura se agregó al plan de estudios.'
+        );
+    }
+
+    public function removeSubject(int $planSubjectId): void
+    {
+        $institutionId = $this->institutionId();
+
+        DB::transaction(function () use ($institutionId, $planSubjectId) {
+            // Primero identificamos el plan dentro de la institución.
+            $item = StudyPlanSubject::query()
+                ->whereKey($planSubjectId)
+                ->whereHas(
+                    'studyPlan.studyProgram',
+                    fn($query) => $query
+                        ->where('institution_id', $institutionId)
+                )
+                ->firstOrFail();
+
+            // El bloqueo coincide con el utilizado al agregar materias.
+            $plan = StudyPlan::query()
+                ->whereKey($item->study_plan_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($plan->status === 'draft', 403);
+
+            // Reconsultamos el registro dentro del plan bloqueado.
+            $plan->planSubjects()
+                ->whereKey($planSubjectId)
+                ->firstOrFail()
+                ->delete();
+        });
+
+        session()->flash(
+            'success',
+            'La asignatura se retiró del plan.'
+        );
+    }
+
+    public function publishPlan(): void
+    {
+        $institutionId = $this->institutionId();
+
+        $data = $this->validate([
+            'selectedPlanId' => ['required', 'integer'],
+        ]);
+
+        DB::transaction(function () use ($institutionId, $data) {
+            $plan = StudyPlan::query()
+                ->whereHas(
+                    'studyProgram',
+                    fn($query) => $query
+                        ->where('institution_id', $institutionId)
+                        ->where('education_level', 'university')
+                        ->where('status', 'active')
+                )
+                ->whereKey($data['selectedPlanId'])
+                ->lockForUpdate()
+                ->first();
+
+            if (!$plan || $plan->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'selectedPlanId' =>
+                        'El plan ya no está disponible para publicación.',
+                ]);
+            }
+
+            $program = $plan->studyProgram;
+
+            $totalSemesters = (int) $program->total_semesters;
+
+            $items = $plan->planSubjects()
+                ->with('subject')
+                ->get();
+
+            if ($items->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'selectedPlanId' =>
+                        'El plan no tiene asignaturas registradas.',
+                ]);
+            }
+
+            // Comprobamos todas las materias y su institución.
+            foreach ($items as $item) {
+                $subject = $item->subject;
+
+                if (
+                    !$subject ||
+                    (int) $subject->institution_id !== $institutionId ||
+                    $subject->education_level !== 'university' ||
+                    $subject->status !== 'active'
+                ) {
+                    throw ValidationException::withMessages([
+                        'selectedPlanId' =>
+                            'El plan contiene asignaturas no disponibles.',
+                    ]);
+                }
+
+                if (
+                    $item->semester < 1 ||
+                    $item->semester > $totalSemesters
+                ) {
+                    throw ValidationException::withMessages([
+                        'selectedPlanId' =>
+                            'El plan contiene asignaturas en semestres inválidos.',
+                    ]);
+                }
+            }
+
+            $configured = $items
+                ->pluck('semester')
+                ->map(fn($value) => (int) $value)
+                ->unique();
+
+            $missing = collect(range(1, $totalSemesters))
+                ->reject(
+                    fn($number) =>
+                        $configured->contains($number)
+                )
+                ->values()
+                ->all();
+
+            if (count($missing) > 0) {
+                throw ValidationException::withMessages([
+                    'selectedPlanId' =>
+                        'Faltan materias en los semestres: '
+                        . implode(', ', $missing) . '.',
+                ]);
+            }
+
+            $plan->forceFill([
+                'status' => 'published',
+                'published_at' => now(),
+            ])->save();
+        });
+
+        session()->flash(
+            'success',
+            'Plan de estudios publicado correctamente.'
         );
     }
 

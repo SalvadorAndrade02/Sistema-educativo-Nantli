@@ -131,7 +131,7 @@
                 Plan de estudios
             </label>
 
-            <select id="selected-plan" wire:model.change="selectedPlanId"
+            <select id="selected-plan" wire:model.live.change="selectedPlanId"
                 class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
                 <option value="">Selecciona un plan</option>
 
@@ -211,6 +211,102 @@
                 </form>
             @endif
 
+
+            @php
+                $totalSemesters = (int) $selectedPlan
+                    ->studyProgram
+                    ->total_semesters;
+
+                $configured = $selectedPlan
+                    ->planSubjects
+                    ->pluck('semester')
+                    ->unique()
+                    ->count();
+
+                $missingSemesters = collect(range(1, $totalSemesters))
+                    ->diff(
+                        $selectedPlan->planSubjects
+                            ->pluck('semester')
+                            ->all()
+                    )->values();
+
+                $isComplete = $missingSemesters->isEmpty();
+            @endphp
+
+            <div class="mt-7 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">
+                            Revisión del plan
+                        </h3>
+
+                        <p class="mt-1 text-sm text-slate-500">
+                            Comprueba la cobertura de semestres antes de publicar.
+                        </p>
+                    </div>
+
+                    <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">
+                        {{ $configured }} de {{ $totalSemesters }} semestres
+                    </span>
+                </div>
+
+                <div class="mt-5 h-2 overflow-hidden rounded-full bg-slate-200">
+                    <div class="h-full rounded-full bg-sky-700 transition-all"
+                        style="width: {{ $totalSemesters > 0 ? ($configured / $totalSemesters) * 100 : 0 }}%">
+                    </div>
+                </div>
+
+                @if (!$isComplete)
+                    <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                        <p class="text-sm font-semibold text-amber-900">
+                            El plan todavía no está completo
+                        </p>
+
+                        <p class="mt-2 text-sm text-amber-800">
+                            Faltan asignaturas en los semestres:
+                            {{ $missingSemesters->implode(', ') }}.
+                        </p>
+                    </div>
+                @else
+                    <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                        <p class="text-sm font-semibold text-emerald-800">
+                            Todos los semestres tienen asignaturas registradas.
+                        </p>
+                    </div>
+                @endif
+
+                @error('selectedPlanId')
+                    <p class="mt-4 text-sm font-medium text-red-600">
+                        {{ $message }}
+                    </p>
+                @enderror
+
+                @if ($selectedPlan->status === 'draft')
+                    <div class="mt-5 flex justify-end">
+                        <button type="button" wire:click="publishPlan"
+                            wire:confirm="¿Confirmas la publicación? Después no podrás modificar las asignaturas de este plan."
+                            wire:loading.attr="disabled" wire:target="publishPlan" @disabled(!$isComplete)
+                            class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e] disabled:cursor-not-allowed disabled:opacity-40">
+
+                            <span wire:loading.remove wire:target="publishPlan">
+                                Publicar plan de estudios
+                            </span>
+
+                            <span wire:loading wire:target="publishPlan">
+                                Publicando...
+                            </span>
+                        </button>
+                    </div>
+                @else
+                    <p class="mt-5 text-sm font-semibold text-emerald-700">
+                        Plan publicado. Su estructura ya no admite modificaciones.
+                    </p>
+                @endif
+
+            </div>
+
+
             @error('selectedPlanId')
                 <p class="mt-3 text-sm text-red-600">{{ $message }}</p>
             @enderror
@@ -226,13 +322,31 @@
 
                         <div class="divide-y divide-slate-100">
                             @foreach ($items as $item)
+
                                 <div wire:key="plan-subject-{{ $item->id }}"
-                                    class="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                                    <span>{{ $item->subject->name }}</span>
-                                    <span class="text-xs text-slate-500">
-                                        {{ $item->subject->code }}
-                                    </span>
+                                    class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+
+                                    <div>
+                                        <p class="text-sm font-medium text-slate-800">
+                                            {{ $item->subject->name }}
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            {{ $item->subject->code }}
+                                        </p>
+                                    </div>
+
+                                    @if ($selectedPlan->status === 'draft')
+                                        <button type="button" wire:click="removeSubject({{ $item->id }})"
+                                            wire:confirm="¿Deseas retirar esta asignatura del plan de estudios?"
+                                            wire:loading.attr="disabled" wire:target="removeSubject({{ $item->id }})"
+                                            class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50">
+
+                                            Quitar
+                                        </button>
+                                    @endif
                                 </div>
+
                             @endforeach
                         </div>
                     </div>
