@@ -34,4 +34,9 @@ class StudyPlan extends Model
     {
         return $this->hasMany(StudyPlanSubject::class);
     }
+
+    public function schoolGroups(): HasMany
+    {
+        return $this->hasMany(SchoolGroup::class);
+    }
 }

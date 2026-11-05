@@ -23,6 +23,7 @@ class ManageStudyPlans extends Component
 
     public string $selectedPlanId = '';
     public string $subjectId = '';
+    public string $catalogSubjectId = '';
     public string $semester = '';
 
     private function institutionId(): int
@@ -34,6 +35,7 @@ class ManageStudyPlans extends Component
     public function updatedSelectedPlanId(): void
     {
         $this->subjectId = '';
+        $this->catalogSubjectId = '';
         $this->semester = '';
     }
 
@@ -119,6 +121,70 @@ class ManageStudyPlans extends Component
         );
     }
 
+
+    public function linkSubjectToProgram(): void
+    {
+        $institutionId = $this->institutionId();
+
+        $data = $this->validate([
+            'selectedPlanId' => ['required', 'integer'],
+            'catalogSubjectId' => ['required', 'integer'],
+        ]);
+
+        DB::transaction(function () use ($institutionId, $data) {
+            $plan = StudyPlan::query()
+                ->whereHas(
+                    'studyProgram',
+                    fn($query) =>
+                        $query->where('institution_id', $institutionId)
+                            ->where('education_level', 'university')
+                )
+                ->whereKey($data['selectedPlanId'])
+                ->lockForUpdate()
+                ->first();
+
+            if (!$plan || $plan->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'selectedPlanId' =>
+                        'Selecciona un plan en borrador.',
+                ]);
+            }
+
+            $program = $plan->studyProgram;
+
+            abort_unless(
+                (int) $program->institution_id === $institutionId,
+                403
+            );
+
+            $subject = Subject::query()
+                ->where('institution_id', $institutionId)
+                ->where('education_level', 'university')
+                ->where('status', 'active')
+                ->find($data['catalogSubjectId']);
+
+            if (!$subject) {
+                throw ValidationException::withMessages([
+                    'catalogSubjectId' =>
+                        'La asignatura no está disponible.',
+                ]);
+            }
+
+            // Registra la relación sin eliminar las existentes.
+            $program->subjects()->syncWithoutDetaching([
+                $subject->id,
+            ]);
+        });
+
+        $this->catalogSubjectId = '';
+
+        session()->flash(
+            'success',
+            'Asignatura autorizada para la carrera.'
+        );
+    }
+
+
     public function addSubject(): void
     {
         $institutionId = $this->institutionId();
@@ -165,6 +231,17 @@ class ManageStudyPlans extends Component
                 if (!$subject) {
                     throw ValidationException::withMessages([
                         'subjectId' => 'La asignatura no está disponible.',
+                    ]);
+                }
+
+                $belongsToProgram = $program->subjects()
+                    ->where('subjects.id', $subject->id)
+                    ->exists();
+
+                if (!$belongsToProgram) {
+                    throw ValidationException::withMessages([
+                        'subjectId' =>
+                            'Esta asignatura no está autorizada para la carrera seleccionada.',
                     ]);
                 }
 
@@ -361,13 +438,6 @@ class ManageStudyPlans extends Component
             ->orderBy('name')
             ->get();
 
-        $subjects = Subject::query()
-            ->where('institution_id', $institutionId)
-            ->where('education_level', 'university')
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get();
-
         $plans = StudyPlan::query()
             ->whereHas('studyProgram', function ($query) use ($institutionId) {
                 $query->where('institution_id', $institutionId);
@@ -377,6 +447,48 @@ class ManageStudyPlans extends Component
             ->get();
 
         $selectedPlan = null;
+
+        $subjects = collect();
+        $unlinkedSubjects = collect();
+
+        if ($selectedPlan) {
+            $programId = $selectedPlan->study_program_id;
+
+            // Materias autorizadas para esta carrera.
+            $subjects = Subject::query()
+                ->where('institution_id', $institutionId)
+                ->where('education_level', 'university')
+                ->where('status', 'active')
+                ->whereHas(
+                    'studyPrograms',
+                    fn($query) =>
+                        $query->where(
+                            'study_programs.id',
+                            $programId
+                        )
+                )
+                ->orderBy('name')
+                ->get();
+
+            // Materias que todavía NO están vinculadas
+            // a la carrera, pero existen en el catálogo.
+            if ($selectedPlan->status === 'draft') {
+                $unlinkedSubjects = Subject::query()
+                    ->where('institution_id', $institutionId)
+                    ->where('education_level', 'university')
+                    ->where('status', 'active')
+                    ->whereDoesntHave(
+                        'studyPrograms',
+                        fn($query) =>
+                            $query->where(
+                                'study_programs.id',
+                                $programId
+                            )
+                    )
+                    ->orderBy('name')
+                    ->get();
+            }
+        }
 
         if ($this->selectedPlanId !== '') {
             $selectedPlan = StudyPlan::query()
@@ -400,7 +512,13 @@ class ManageStudyPlans extends Component
 
         return view(
             'livewire.academic.study-plans.manage-study-plans',
-            compact('programs', 'subjects', 'plans', 'selectedPlan')
+            compact(
+                'programs',
+                'subjects',
+                'unlinkedSubjects',
+                'plans',
+                'selectedPlan'
+            )
         )->layout('layouts.academic', [
                     'title' => 'Planes de estudio',
                 ]);

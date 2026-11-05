@@ -26,74 +26,71 @@
                 </p>
             </div>
 
-            <nav class="space-y-1 p-4">
 
-                <a href="{{ route('dashboard') }}"
-                    class="block rounded-xl px-4 py-3 text-sm text-slate-200 transition hover:bg-white/10">
+            <nav class="space-y-1">
+
+                <a href="{{ route('dashboard') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                        {{ request()->routeIs('dashboard')
+    ? 'bg-white/10 font-semibold text-white'
+    : 'text-slate-200' }}">
                     Panel principal
                 </a>
 
-                <a href="{{ route('academic.cycles.create') }}"
-                    aria-current="{{ request()->routeIs('academic.cycles.create') ? 'page' : 'false' }}"
-                    class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10 {{ request()->routeIs('academic.cycles.create') ? 'bg-white/10 font-semibold' : 'text-slate-200' }}">
-                    Ciclos escolares
-                </a>
-
                 @can('academic.configure')
-                            <a href="{{ route('academic.programs.index') }}" @if (request()->routeIs('academic.programs.*'))
-                            aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                                                                                           {{ request()->routeIs('academic.programs.*')
-                    ? 'bg-white/10 font-semibold'
-                    : 'text-slate-200' }}">
 
-                                Programas académicos
+                            <p class="px-4 pb-2 pt-5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                Gestión académica
+                            </p>
+
+                            <a href="{{ route('academic.cycles.create') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                               {{ request()->routeIs('academic.cycles.*')
+                    ? 'bg-white/10 font-semibold text-white'
+                    : 'text-slate-200' }}">
+                                Ciclos escolares
                             </a>
-                @endcan
 
-                @can('academic.configure')
-                            <a href="{{ route('academic.groups.index') }}" @if (request()->routeIs('academic.groups.*'))
-                            aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                                                                   {{ request()->routeIs('academic.groups.*')
-                    ? 'bg-white/10 font-semibold'
+                            <a href="{{ route('academic.setup') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                               {{ request()->routeIs('academic.setup')
+                    ? 'bg-white/10 font-semibold text-white'
                     : 'text-slate-200' }}">
+                                Configuración académica
+                            </a>
 
+                            <a href="{{ route('academic.groups.index') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                               {{ request()->routeIs('academic.groups.*')
+                    ? 'bg-white/10 font-semibold text-white'
+                    : 'text-slate-200' }}">
                                 Grupos universitarios
                             </a>
+
                 @endcan
+
 
                 @can('academic.configure')
-                            <a href="{{ route('academic.subjects.index') }}" @if (request()->routeIs('academic.subjects.*'))
-                            aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                                           {{ request()->routeIs('academic.subjects.*')
-                    ? 'bg-white/10 font-semibold'
-                    : 'text-slate-200' }}">
+                                <a href="{{ route('academic.teachers.index') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                       {{ request()->routeIs('academic.teachers.*')
+                        ? 'bg-white/10 font-semibold text-white'
+                        : 'text-slate-200' }}">
 
-                                Asignaturas
-                            </a>
+                                    Docentes
+                                </a>
                 @endcan
 
-                @can('academic.configure')
-                            <a href="{{ route('academic.study-plans.index') }}" @if (request()->routeIs('academic.study-plans.*'))
-                            aria-current="page" @endif class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                   {{ request()->routeIs('academic.study-plans.*')
-                    ? 'bg-white/10 font-semibold'
-                    : 'text-slate-200' }}">
-                                Planes de estudio
-                            </a>
-                @endcan
 
-                <p class="px-4 pt-6 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <p class="px-4 pb-2 pt-5 text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Próximamente
                 </p>
 
-                <p class="px-4 py-2 text-sm text-slate-400">
+                <span class="block cursor-not-allowed px-4 py-3 text-sm text-slate-500">
                     Estudiantes
-                </p>
+                </span>
 
-                <p class="px-4 py-2 text-sm text-slate-400">
+                <span class="block cursor-not-allowed px-4 py-3 text-sm text-slate-500">
                     Calificaciones
-                </p>
+                </span>
+
             </nav>
+
         </aside>
 
         <div class="min-w-0 flex-1 lg:ml-64">
@@ -135,7 +132,9 @@
             </header>
 
             <main class="mx-auto max-w-7xl p-5 sm:p-8">
-                {{ $slot }}
+                {{ $slot ?? '' }}
+
+                @yield('content')
             </main>
 
         </div>

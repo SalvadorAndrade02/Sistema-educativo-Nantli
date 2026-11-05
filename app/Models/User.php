@@ -45,4 +45,9 @@ class User extends Authenticatable
         )->withPivot('status', 'joined_at')
             ->withTimestamps();
     }
+
+    public function teacherProfiles(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Teacher::class);
+    }
 }

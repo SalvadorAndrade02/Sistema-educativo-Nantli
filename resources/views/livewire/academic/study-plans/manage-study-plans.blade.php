@@ -160,6 +160,64 @@
             </div>
 
             @if ($selectedPlan->status === 'draft')
+
+                <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5">
+
+                    <h3 class="text-base font-bold text-slate-900">
+                        Materias autorizadas para la carrera
+                    </h3>
+
+                    <p class="mt-2 text-sm text-slate-500">
+                        El plan solo podrá utilizar materias vinculadas
+                        con {{ $selectedPlan->studyProgram->name }}.
+                    </p>
+
+                    <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+
+                        <div class="min-w-0 flex-1">
+                            <label for="catalog-subject" class="mb-2 block text-sm font-semibold">
+                                Vincular materia del catálogo
+                            </label>
+
+                            <select id="catalog-subject" wire:model="catalogSubjectId"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
+
+                                <option value="">
+                                    Selecciona una materia
+                                </option>
+
+                                @foreach ($unlinkedSubjects as $subject)
+                                    <option value="{{ $subject->id }}">
+                                        {{ $subject->code }}
+                                        · {{ $subject->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+
+                            @error('catalogSubjectId')
+                                <p class="mt-2 text-sm text-red-600">
+                                    {{ $message }}
+                                </p>
+                            @enderror
+                        </div>
+
+                        <div class="flex items-end">
+                            <button type="button" wire:click="linkSubjectToProgram" wire:loading.attr="disabled"
+                                wire:target="linkSubjectToProgram"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 disabled:opacity-50 sm:w-auto">
+
+                                Vincular a carrera
+                            </button>
+                        </div>
+                    </div>
+
+                    <p class="mt-3 text-xs text-slate-500">
+                        Vincular una materia no la agrega automáticamente
+                        a ningún semestre del plan.
+                    </p>
+
+                </div>
+
                 <form wire:submit="addSubject" class="mt-6 grid gap-4 md:grid-cols-3 md:items-end">
 
                     <div>
@@ -167,9 +225,12 @@
                             Asignatura
                         </label>
 
-                        <select id="plan-subject" wire:model="subjectId"
+                        <select id="plan-subject" wire:key="plan-subject-select-{{ $selectedPlan->id }}" wire:model="subjectId"
                             class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
-                            <option value="">Selecciona una materia</option>
+
+                            <option value="">
+                                Selecciona una materia de esta carrera
+                            </option>
 
                             @foreach ($subjects as $subject)
                                 <option value="{{ $subject->id }}">
@@ -177,6 +238,7 @@
                                 </option>
                             @endforeach
                         </select>
+
 
                         @error('subjectId')
                             <p class="mt-2 text-sm text-red-600">{{ $message }}</p>

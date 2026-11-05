@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Subject extends Model
 {
@@ -26,4 +27,15 @@ class Subject extends Model
     {
         return $this->hasMany(StudyPlanSubject::class);
     }
+
+    public function studyPrograms(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            StudyProgram::class,
+            'study_program_subjects',
+            'subject_id',
+            'study_program_id'
+        )->withTimestamps();
+    }
+
 }

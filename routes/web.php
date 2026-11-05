@@ -10,6 +10,9 @@ use App\Livewire\Academic\Programs\ManagePrograms;
 use App\Livewire\Academic\Groups\ManageGroups;
 use App\Livewire\Academic\Subjects\ManageSubjects;
 use App\Livewire\Academic\StudyPlans\ManageStudyPlans;
+use App\Livewire\Academic\Groups\AssignStudyPlan;
+use App\Livewire\Academic\Setup\AcademicSetup;
+use App\Livewire\Academic\Teachers\ManageTeachers;
 
 Route::redirect('/', '/dashboard');
 
@@ -83,6 +86,21 @@ Route::middleware([
         '/academic/study-plans',
         ManageStudyPlans::class
     )->name('academic.study-plans.index');
+
+    Route::livewire(
+        '/academic/groups/study-plans',
+        AssignStudyPlan::class
+    )->name('academic.groups.study-plans');
+
+    Route::livewire(
+        '/academic/setup',
+        AcademicSetup::class
+    )->name('academic.setup');
+
+    Route::livewire(
+        '/academic/teachers',
+        ManageTeachers::class
+    )->name('academic.teachers.index');
 });
 
 Route::post('/logout', [

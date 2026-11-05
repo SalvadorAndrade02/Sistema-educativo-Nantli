@@ -14,6 +14,13 @@
         </p>
     </div>
 
+    <div>
+        <a href="{{ route('academic.groups.study-plans') }}"
+            class="inline-flex items-center rounded-xl bg-[#15213d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e]">
+            Asignar planes de estudio
+        </a>
+    </div>
+
     @if (session()->has('success'))
         <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
             {{ session('success') }}

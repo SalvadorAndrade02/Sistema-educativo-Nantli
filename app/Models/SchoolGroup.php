@@ -14,6 +14,7 @@ class SchoolGroup extends Model
         'code',
         'shift',
         'status',
+        'study_plan_id',
     ];
 
     protected function casts(): array
@@ -31,5 +32,10 @@ class SchoolGroup extends Model
     public function studyProgram(): BelongsTo
     {
         return $this->belongsTo(StudyProgram::class);
+    }
+
+    public function studyPlan(): BelongsTo
+    {
+        return $this->belongsTo(StudyPlan::class);
     }
 }
