@@ -14,6 +14,8 @@ use App\Livewire\Academic\Groups\AssignStudyPlan;
 use App\Livewire\Academic\Setup\AcademicSetup;
 use App\Livewire\Academic\Teachers\ManageTeachers;
 use App\Livewire\Academic\Teachers\TeacherDashboard;
+use App\Livewire\Academic\Students\ManageStudents;
+use App\Livewire\Academic\Enrollments\ManageEnrollments;
 
 Route::redirect('/', '/dashboard');
 
@@ -110,6 +112,16 @@ Route::middleware([
                 TeacherDashboard::class
             )->name('teacher.dashboard');
         });
+
+    Route::livewire(
+        '/academic/students',
+        ManageStudents::class
+    )->name('academic.students.index');
+
+    Route::livewire(
+        '/academic/enrollments',
+        ManageEnrollments::class
+    )->name('academic.enrollments.index');
 });
 
 Route::post('/logout', [

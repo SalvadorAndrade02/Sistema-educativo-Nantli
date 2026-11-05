@@ -43,4 +43,9 @@ class SchoolGroup extends Model
     {
         return $this->hasMany(TeacherAssignment::class);
     }
+
+    public function studentEnrollments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(StudentEnrollment::class);
+    }
 }

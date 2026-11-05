@@ -50,4 +50,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Teacher::class);
     }
+
+    public function studentProfiles(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Student::class);
+    }
 }

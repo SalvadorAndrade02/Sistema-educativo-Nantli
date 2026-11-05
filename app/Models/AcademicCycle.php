@@ -55,4 +55,9 @@ class AcademicCycle extends Model
     {
         return $this->hasMany(SchoolGroup::class);
     }
+
+    public function studentEnrollments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(StudentEnrollment::class);
+    }
 }

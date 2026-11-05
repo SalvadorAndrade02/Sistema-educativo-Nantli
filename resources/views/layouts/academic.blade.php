@@ -43,21 +43,21 @@
                             </p>
 
                             <a href="{{ route('academic.cycles.create') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                               {{ request()->routeIs('academic.cycles.*')
+                                                                                   {{ request()->routeIs('academic.cycles.*')
                     ? 'bg-white/10 font-semibold text-white'
                     : 'text-slate-200' }}">
                                 Ciclos escolares
                             </a>
 
                             <a href="{{ route('academic.setup') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                               {{ request()->routeIs('academic.setup')
+                                                                                   {{ request()->routeIs('academic.setup')
                     ? 'bg-white/10 font-semibold text-white'
                     : 'text-slate-200' }}">
                                 Configuración académica
                             </a>
 
                             <a href="{{ route('academic.groups.index') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                                               {{ request()->routeIs('academic.groups.*')
+                                                                                   {{ request()->routeIs('academic.groups.*')
                     ? 'bg-white/10 font-semibold text-white'
                     : 'text-slate-200' }}">
                                 Grupos universitarios
@@ -67,23 +67,39 @@
 
 
                 @can('academic.configure')
-                                <a href="{{ route('academic.teachers.index') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
-                       {{ request()->routeIs('academic.teachers.*')
-                        ? 'bg-white/10 font-semibold text-white'
-                        : 'text-slate-200' }}">
+                            <a href="{{ route('academic.teachers.index') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                                           {{ request()->routeIs('academic.teachers.*')
+                    ? 'bg-white/10 font-semibold text-white'
+                    : 'text-slate-200' }}">
 
-                                    Docentes
-                                </a>
+                                Docentes
+                            </a>
                 @endcan
 
+
+                @can('academic.configure')
+                            <a href="{{ route('academic.students.index') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                               {{ request()->routeIs('academic.students.*')
+                    ? 'bg-white/10 font-semibold text-white'
+                    : 'text-slate-200' }}">
+
+                                Estudiantes
+                            </a>
+                @endcan
+
+                @can('academic.configure')
+                            <a href="{{ route('academic.enrollments.index') }}" class="block rounded-xl px-4 py-3 text-sm transition hover:bg-white/10
+                                   {{ request()->routeIs('academic.enrollments.*')
+                    ? 'bg-white/10 font-semibold text-white'
+                    : 'text-slate-200' }}">
+
+                                Inscripciones
+                            </a>
+                @endcan
 
                 <p class="px-4 pb-2 pt-5 text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Próximamente
                 </p>
-
-                <span class="block cursor-not-allowed px-4 py-3 text-sm text-slate-500">
-                    Estudiantes
-                </span>
 
                 <span class="block cursor-not-allowed px-4 py-3 text-sm text-slate-500">
                     Calificaciones
