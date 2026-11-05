@@ -38,4 +38,8 @@ class Subject extends Model
         )->withTimestamps();
     }
 
+    public function teacherAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(TeacherAssignment::class);
+    }
 }

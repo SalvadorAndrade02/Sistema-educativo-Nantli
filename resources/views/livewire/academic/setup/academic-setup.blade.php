@@ -22,7 +22,7 @@
     @endif
 
     <!-- Indicador de progreso -->
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <div class="rounded-xl border p-4
             {{ $step === 1
     ? 'border-sky-300 bg-sky-50'
@@ -97,7 +97,7 @@
         </div>
 
         <div class="rounded-xl border p-4
-    {{ $step === 5
+            {{ $step === 5
     ? 'border-sky-300 bg-sky-50'
     : 'border-slate-200 bg-white' }}">
 
@@ -118,6 +118,26 @@
                 @endif
             </p>
         </div>
+
+
+        <div class="rounded-xl border p-4
+            {{ $step === 6
+            ? 'border-sky-300 bg-sky-50'
+            : 'border-slate-200 bg-white' }}">
+
+            <p class="text-xs font-semibold text-slate-500">
+                PASO 6
+            </p>
+
+            <p class="mt-1 font-semibold">
+                Docentes
+            </p>
+
+            <p class="mt-1 text-xs text-slate-500">
+                Asignación de materias
+            </p>
+        </div>
+
     </div>
 
     @if ($step === 1)
@@ -485,7 +505,7 @@
                     @for ($i = 1; $i <= $selectedProgram->total_semesters; $i++)
 
                             <button type="button" wire:key="semester-button-{{ $i }}" wire:click="selectSemester({{ $i }})" class="rounded-xl border p-4 text-left transition
-                                                                                                                                    {{ $selectedSemester === $i
+                                                                                                                                                                                                            {{ $selectedSemester === $i
                         ? 'border-sky-500 bg-sky-50'
                         : 'border-slate-200 hover:bg-slate-50' }}">
 
@@ -1030,9 +1050,10 @@
                         $maximumPeriods >= 1 &&
                         $missingPeriodPositions->isEmpty()
                     )
-                    <div class="mt-6 flex flex-wrap items-center
-                                            justify-between gap-4
-                                            border-t border-slate-100 pt-6">
+                    <div
+                        class="mt-6 flex flex-wrap items-center
+                                                                                                                    justify-between gap-4
+                                                                                                                    border-t border-slate-100 pt-6">
 
                         <div>
                             <p class="text-sm font-semibold text-emerald-700">
@@ -1046,11 +1067,12 @@
                         </div>
 
                         <button type="button" wire:click="continueToGroups" wire:loading.attr="disabled"
-                            wire:target="continueToGroups" class="rounded-xl bg-[#15213d]
-                                               px-6 py-3 text-sm font-semibold
-                                               text-white transition
-                                               hover:bg-[#24365e]
-                                               disabled:opacity-50">
+                            wire:target="continueToGroups"
+                            class="rounded-xl bg-[#15213d]
+                                                                                                                       px-6 py-3 text-sm font-semibold
+                                                                                                                       text-white transition
+                                                                                                                       hover:bg-[#24365e]
+                                                                                                                       disabled:opacity-50">
 
                             <span wire:loading.remove wire:target="continueToGroups">
                                 Continuar a grupos →
@@ -1065,12 +1087,7 @@
             @endif
         </section>
 
-    @elseif (
-            $step === 5 &&
-            $selectedProgram &&
-            $selectedPlan &&
-            $selectedCycle
-        )
+    @elseif ($step === 5 && $selectedProgram && $selectedPlan && $selectedCycle)
 
         <section class="space-y-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
 
@@ -1263,7 +1280,7 @@
                             </div>
 
                             <span class="rounded-full px-3 py-1 text-xs font-semibold
-                                                        {{ $group->study_plan_id
+                                                                                                                                {{ $group->study_plan_id
                         ? 'bg-emerald-50 text-emerald-700'
                         : 'bg-amber-50 text-amber-700' }}">
 
@@ -1290,6 +1307,266 @@
                 @endforelse
 
             </div>
+
+
+            @if ($setupGroups->isNotEmpty())
+                <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-6">
+
+                    <div>
+                        <p class="font-semibold text-slate-900">
+                            Grupos registrados correctamente
+                        </p>
+
+                        <p class="mt-1 text-sm text-slate-500">
+                            Ahora puedes asignar profesores a sus materias.
+                        </p>
+                    </div>
+
+                    <button type="button" wire:click="continueToTeacherAssignments" wire:loading.attr="disabled"
+                        wire:target="continueToTeacherAssignments"
+                        class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
+
+                        Continuar a docentes
+                    </button>
+                </div>
+            @endif
+
+            @error('assignmentGroupId')
+                <p class="text-sm text-red-600">{{ $message }}</p>
+            @enderror
+
+
+        </section>
+
+    @elseif (
+            $step === 6 &&
+            $selectedProgram &&
+            $selectedPlan &&
+            $selectedCycle
+        )
+
+        <section class="space-y-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+
+            <button type="button" wire:click="backToGroups" class="text-sm font-semibold text-sky-700 hover:underline">
+                Volver a grupos
+            </button>
+
+            <header>
+                <p class="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    Paso 6 · Asignaciones docentes
+                </p>
+
+                <h2 class="mt-2 text-2xl font-bold text-slate-900">
+                    Asignar docentes a materias
+                </h2>
+
+                <p class="mt-2 text-sm text-slate-500">
+                    Selecciona un grupo y asigna un docente registrado
+                    a cada materia del semestre.
+                </p>
+            </header>
+
+            <div class="grid gap-3 sm:grid-cols-3">
+                <div class="rounded-xl bg-slate-50 p-4">
+                    <p class="text-xs text-slate-500">Carrera</p>
+                    <p class="mt-2 text-sm font-semibold">
+                        {{ $selectedProgram->name }}
+                    </p>
+                </div>
+
+                <div class="rounded-xl bg-slate-50 p-4">
+                    <p class="text-xs text-slate-500">Plan de estudios</p>
+                    <p class="mt-2 text-sm font-semibold">
+                        {{ $selectedPlan->code }}
+                    </p>
+                </div>
+
+                <div class="rounded-xl bg-slate-50 p-4">
+                    <p class="text-xs text-slate-500">Ciclo escolar</p>
+                    <p class="mt-2 text-sm font-semibold">
+                        {{ $selectedCycle->code }}
+                    </p>
+                </div>
+            </div>
+
+            <div>
+                <label for="assignment-group" class="mb-2 block text-sm font-semibold">
+                    Selecciona el grupo
+                </label>
+
+                <select id="assignment-group" wire:model.change.live="assignmentGroupId"
+                    class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
+
+                    <option value="">Selecciona un grupo</option>
+
+                    @foreach ($assignmentGroups as $group)
+                                <option value="{{ $group->id }}">
+                                    {{ $group->semester }}-{{ $group->code }}
+                                    · {{ match ($group->shift) {
+                            'morning' => 'Matutino',
+                            'afternoon' => 'Vespertino',
+                            'mixed' => 'Mixto',
+                            default => 'Sin turno',
+                        } }}
+                                </option>
+                    @endforeach
+                </select>
+            </div>
+
+            @if ($selectedAssignmentGroup)
+
+                <div class="space-y-4">
+
+                    <h3 class="text-lg font-bold">
+                        Materias del grupo
+                        {{ $selectedAssignmentGroup->semester }}-{{ $selectedAssignmentGroup->code }}
+                    </h3>
+
+                    @forelse ($assignmentSubjects as $item)
+                        @php
+                            $currentAssignment = $item->currentTeacherAssignment;
+                        @endphp
+
+                        <article wire:key="assignment-subject-{{ $item->id }}" class="rounded-xl border border-slate-200 p-5">
+
+                            <div class="flex flex-wrap items-start justify-between gap-4">
+
+                                <div>
+                                    <h4 class="font-semibold text-slate-900">
+                                        {{ $item->subject->name }}
+                                    </h4>
+
+                                    <p class="mt-1 text-sm text-slate-500">
+                                        {{ $item->subject->code }}
+                                    </p>
+
+                                    @if ($currentAssignment)
+                                        <p class="mt-3 text-sm text-emerald-700">
+                                            Docente:
+                                            {{ $currentAssignment->teacher->user->name }}
+                                        </p>
+                                    @else
+                                        <p class="mt-3 text-sm text-amber-700">
+                                            Sin docente asignado
+                                        </p>
+                                    @endif
+                                </div>
+
+                                <div class="flex flex-wrap gap-2">
+
+                                    <button type="button" wire:click="selectAssignmentSubject({{ $item->subject_id }})"
+                                        class="rounded-xl bg-[#15213d] px-4 py-2 text-sm font-semibold text-white">
+
+                                        {{ $currentAssignment
+                            ? 'Cambiar docente'
+                            : 'Asignar docente' }}
+                                    </button>
+
+                                    @if ($currentAssignment)
+                                        <button type="button" wire:click="removeTeacherAssignment({{ $currentAssignment->id }})"
+                                            wire:confirm="¿Quieres retirar al docente de esta materia?"
+                                            class="rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700">
+
+                                            Retirar
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if (
+                                    $assignmentSubjectId === (string) $item->subject_id
+                                )
+
+                                <div class="mt-5 space-y-4 border-t border-slate-100 pt-5">
+
+                                    <label for="teacher-search-{{ $item->id }}" class="block text-sm font-semibold">
+                                        Buscar docente
+                                    </label>
+
+                                    <input id="teacher-search-{{ $item->id }}" type="search"
+                                        wire:model.live.debounce.350ms="teacherSearch" placeholder="Escribe nombre, correo o clave..."
+                                        autocomplete="off" class="w-full rounded-xl border border-slate-300 px-4 py-3">
+
+                                    @if (mb_strlen(trim($teacherSearch)) >= 2)
+                                        <div class="space-y-2">
+
+                                            @forelse ($teacherResults as $teacher)
+                                                <button type="button" wire:key="teacher-result-{{ $teacher->id }}"
+                                                    wire:click="selectTeacher({{ $teacher->id }})"
+                                                    class="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 text-left transition hover:bg-slate-50">
+
+                                                    <span>
+                                                        <span class="block text-sm font-semibold">
+                                                            {{ $teacher->user->name }}
+                                                        </span>
+
+                                                        <span class="mt-1 block text-xs text-slate-500">
+                                                            {{ $teacher->employee_code }}
+                                                            · {{ $teacher->user->email }}
+                                                        </span>
+                                                    </span>
+
+                                                    <span class="text-xs font-semibold text-sky-700">
+                                                        Seleccionar
+                                                    </span>
+                                                </button>
+
+                                            @empty
+                                                <p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                                                    No encontramos docentes con ese criterio.
+                                                </p>
+                                            @endforelse
+                                        </div>
+                                    @endif
+
+                                    @if ($selectedAssignmentTeacher)
+                                        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                                            <p class="text-xs font-semibold text-emerald-700">
+                                                Docente seleccionado
+                                            </p>
+
+                                            <p class="mt-1 font-semibold text-slate-900">
+                                                {{ $selectedAssignmentTeacher->user->name }}
+                                            </p>
+                                        </div>
+                                    @endif
+
+                                    @error('selectedTeacherId')
+                                        <p class="text-sm text-red-600">{{ $message }}</p>
+                                    @enderror
+
+                                    <button type="button" wire:click="saveTeacherAssignment" wire:loading.attr="disabled"
+                                        wire:target="saveTeacherAssignment" @disabled(!$selectedAssignmentTeacher)
+                                        class="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">
+
+                                        Guardar asignación
+                                    </button>
+                                </div>
+
+                            @endif
+
+                        </article>
+
+                    @empty
+                        <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center">
+                            <p class="font-semibold">
+                                Este grupo no tiene materias disponibles.
+                            </p>
+                        </div>
+                    @endforelse
+
+                </div>
+            @else
+                <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+                    <p class="font-semibold">
+                        Selecciona un grupo para continuar
+                    </p>
+
+                    <p class="mt-2 text-sm text-slate-500">
+                        Aquí aparecerán sus materias y los docentes asignados.
+                    </p>
+                </div>
+            @endif
 
         </section>
 

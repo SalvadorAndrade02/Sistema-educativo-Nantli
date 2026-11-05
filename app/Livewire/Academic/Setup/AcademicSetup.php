@@ -14,6 +14,8 @@ use Illuminate\Validation\Rule;
 use App\Models\AcademicCycle;
 use App\Models\AcademicTemplate;
 use App\Models\SchoolGroup;
+use App\Models\Teacher;
+use App\Models\TeacherAssignment;
 
 class AcademicSetup extends Component
 {
@@ -50,6 +52,280 @@ class AcademicSetup extends Component
     public string $planName = '';
     public string $planCode = '';
     public string $planDescription = '';
+    public string $assignmentGroupId = '';
+    public string $assignmentSubjectId = '';
+    public string $teacherSearch = '';
+    public string $selectedTeacherId = '';
+
+    public function continueToTeacherAssignments(): void
+    {
+        $institutionId = $this->institutionId();
+
+        $cycle = $this->selectedCycle();
+        $plan = $this->selectedPlan();
+
+        abort_unless($cycle && $plan, 404);
+        abort_unless($plan->status === 'published', 403);
+
+        $hasGroups = SchoolGroup::query()
+            ->where('academic_cycle_id', $cycle->id)
+            ->where('study_program_id', $plan->study_program_id)
+            ->where('study_plan_id', $plan->id)
+            ->whereHas(
+                'academicCycle',
+                fn($query) =>
+                    $query->where('institution_id', $institutionId)
+            )
+            ->exists();
+
+        if (!$hasGroups) {
+            throw ValidationException::withMessages([
+                'assignmentGroupId' =>
+                    'Primero registra un grupo vinculado a este plan.',
+            ]);
+        }
+
+        $this->reset([
+            'assignmentGroupId',
+            'assignmentSubjectId',
+            'teacherSearch',
+            'selectedTeacherId',
+        ]);
+
+        $this->step = 6;
+    }
+
+
+    public function saveTeacherAssignment(): void
+    {
+        $institutionId = $this->institutionId();
+
+        abort_unless($this->step === 6, 403);
+
+        $data = $this->validate([
+            'assignmentGroupId' => ['required', 'integer', 'min:1'],
+            'assignmentSubjectId' => ['required', 'integer', 'min:1'],
+            'selectedTeacherId' => ['required', 'integer', 'min:1'],
+        ]);
+
+        DB::transaction(function () use ($institutionId, $data) {
+            $program = $this->selectedProgram();
+            $plan = $this->selectedPlan();
+            $cycle = $this->selectedCycle();
+
+            abort_unless($program && $plan && $cycle, 404);
+
+            abort_unless($plan->status === 'published', 403);
+
+            $group = SchoolGroup::query()
+                ->whereKey($data['assignmentGroupId'])
+                ->where('academic_cycle_id', $cycle->id)
+                ->where('study_program_id', $program->id)
+                ->where('study_plan_id', $plan->id)
+                ->where('status', 'active')
+                ->whereHas(
+                    'academicCycle',
+                    fn($query) =>
+                        $query->where('institution_id', $institutionId)
+                )
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $subjectId = (int) $data['assignmentSubjectId'];
+
+            // La materia debe pertenecer al semestre del grupo
+            // dentro de su plan publicado.
+            $subjectBelongsToPlan = $plan->planSubjects()
+                ->where('subject_id', $subjectId)
+                ->where('semester', $group->semester)
+                ->whereHas(
+                    'subject',
+                    fn($query) =>
+                        $query->where('institution_id', $institutionId)
+                            ->where('education_level', 'university')
+                            ->where('status', 'active')
+                )
+                ->exists();
+
+            if (!$subjectBelongsToPlan) {
+                throw ValidationException::withMessages([
+                    'assignmentSubjectId' =>
+                        'Esta materia no corresponde al semestre del grupo.',
+                ]);
+            }
+
+            $teacher = Teacher::query()
+                ->whereKey($data['selectedTeacherId'])
+                ->where('institution_id', $institutionId)
+                ->where('status', 'active')
+                ->whereHas(
+                    'user',
+                    fn($query) =>
+                        $query->whereExists(function ($membership) use ($institutionId) {
+                            $membership->selectRaw('1')
+                                ->from('institution_memberships')
+                                ->whereColumn(
+                                    'institution_memberships.user_id',
+                                    'users.id'
+                                )
+                                ->where(
+                                    'institution_memberships.institution_id',
+                                    $institutionId
+                                )
+                                ->where(
+                                    'institution_memberships.status',
+                                    'active'
+                                );
+                        })
+                )
+                ->first();
+
+            if (!$teacher) {
+                throw ValidationException::withMessages([
+                    'selectedTeacherId' =>
+                        'El docente no está disponible en esta institución.',
+                ]);
+            }
+
+            TeacherAssignment::updateOrCreate(
+                [
+                    'school_group_id' => $group->id,
+                    'subject_id' => $subjectId,
+                ],
+                [
+                    'teacher_id' => $teacher->id,
+                ]
+            );
+        });
+
+        $this->selectedTeacherId = '';
+        $this->teacherSearch = '';
+
+        session()->flash(
+            'success',
+            'Docente asignado correctamente a la materia.'
+        );
+    }
+
+    public function removeTeacherAssignment(int $assignmentId): void
+    {
+        $institutionId = $this->institutionId();
+
+        abort_unless($this->step === 6, 403);
+
+        $program = $this->selectedProgram();
+        $plan = $this->selectedPlan();
+        $cycle = $this->selectedCycle();
+
+        abort_unless($program && $plan && $cycle, 404);
+
+        DB::transaction(function () use ($institutionId, $assignmentId, $program, $plan, $cycle) {
+            $assignment = TeacherAssignment::query()
+                ->whereKey($assignmentId)
+                ->whereHas(
+                    'schoolGroup',
+                    fn($query) =>
+                        $query->where('academic_cycle_id', $cycle->id)
+                            ->where('study_program_id', $program->id)
+                            ->where('study_plan_id', $plan->id)
+                            ->whereHas(
+                                'academicCycle',
+                                fn($cycleQuery) =>
+                                    $cycleQuery->where(
+                                        'institution_id',
+                                        $institutionId
+                                    )
+                            )
+                )
+                ->whereHas(
+                    'teacher',
+                    fn($query) =>
+                        $query->where('institution_id', $institutionId)
+                )
+                ->firstOrFail();
+
+            $assignment->delete();
+        });
+
+        session()->flash(
+            'success',
+            'Se retiró la asignación del docente.'
+        );
+    }
+
+
+    public function backToGroups(): void
+    {
+        $this->institutionId();
+
+        abort_unless($this->selectedCycle(), 404);
+
+        $this->step = 5;
+        $this->resetValidation();
+    }
+
+    public function updatedAssignmentGroupId(): void
+    {
+        $this->reset([
+            'assignmentSubjectId',
+            'teacherSearch',
+            'selectedTeacherId',
+        ]);
+    }
+
+    public function selectAssignmentSubject(int $subjectId): void
+    {
+        $this->institutionId();
+
+        $this->assignmentSubjectId = (string) $subjectId;
+
+        $this->reset([
+            'teacherSearch',
+            'selectedTeacherId',
+        ]);
+
+        $this->resetValidation();
+    }
+
+    public function updatedTeacherSearch(): void
+    {
+        // Al cambiar el texto, una selección anterior deja de ser válida.
+        $this->selectedTeacherId = '';
+    }
+
+    public function selectTeacher(int $teacherId): void
+    {
+        $institutionId = $this->institutionId();
+
+        $teacher = Teacher::query()
+            ->where('institution_id', $institutionId)
+            ->where('status', 'active')
+            ->whereHas(
+                'user',
+                fn($query) =>
+                    $query->whereExists(function ($membership) use ($institutionId) {
+                        $membership->selectRaw('1')
+                            ->from('institution_memberships')
+                            ->whereColumn(
+                                'institution_memberships.user_id',
+                                'users.id'
+                            )
+                            ->where(
+                                'institution_memberships.institution_id',
+                                $institutionId
+                            )
+                            ->where(
+                                'institution_memberships.status',
+                                'active'
+                            );
+                    })
+            )
+            ->with('user')
+            ->findOrFail($teacherId);
+
+        $this->selectedTeacherId = (string) $teacher->id;
+        $this->teacherSearch = $teacher->user->name;
+    }
 
     private function institutionId(): int
     {
@@ -933,6 +1209,145 @@ class AcademicSetup extends Component
                 ->orderBy('code')
                 ->get();
         }
+
+
+        $assignmentGroups = collect();
+        $assignmentSubjects = collect();
+        $teacherResults = collect();
+        $selectedAssignmentTeacher = null;
+        $selectedAssignmentGroup = null;
+
+        if ($selectedProgram && $selectedPlan && $selectedCycle) {
+            $assignmentGroups = SchoolGroup::query()
+                ->where('academic_cycle_id', $selectedCycle->id)
+                ->where('study_program_id', $selectedProgram->id)
+                ->where('study_plan_id', $selectedPlan->id)
+                ->whereHas(
+                    'academicCycle',
+                    fn($query) =>
+                        $query->where('institution_id', $institutionId)
+                )
+                ->orderBy('semester')
+                ->orderBy('code')
+                ->get();
+        }
+
+        if (
+            $this->assignmentGroupId !== '' &&
+            ctype_digit($this->assignmentGroupId)
+        ) {
+            $selectedAssignmentGroup = $assignmentGroups->firstWhere(
+                'id',
+                (int) $this->assignmentGroupId
+            );
+        }
+
+        if ($selectedAssignmentGroup && $selectedPlan) {
+            $assignmentSubjects = $selectedPlan->planSubjects()
+                ->with([
+                    'subject',
+                ])
+                ->where('semester', $selectedAssignmentGroup->semester)
+                ->orderBy('position')
+                ->get();
+
+            $assignments = TeacherAssignment::query()
+                ->where('school_group_id', $selectedAssignmentGroup->id)
+                ->with(['teacher.user'])
+                ->get()
+                ->keyBy('subject_id');
+
+            $assignmentSubjects->each(function ($item) use ($assignments) {
+                $item->setRelation(
+                    'currentTeacherAssignment',
+                    $assignments->get($item->subject_id)
+                );
+            });
+        }
+
+        if (
+            $selectedAssignmentGroup &&
+            $this->assignmentSubjectId !== '' &&
+            ctype_digit($this->assignmentSubjectId) &&
+            $assignmentSubjects->contains(
+                'subject_id',
+                (int) $this->assignmentSubjectId
+            )
+        ) {
+            $term = trim($this->teacherSearch);
+
+            if (mb_strlen($term) >= 2) {
+                $teacherResults = Teacher::query()
+                    ->where('institution_id', $institutionId)
+                    ->where('status', 'active')
+                    ->whereHas('user', function ($query) use ($term, $institutionId) {
+                        $query
+                            ->whereExists(function ($membership) use ($institutionId) {
+                                $membership->selectRaw('1')
+                                    ->from('institution_memberships')
+                                    ->whereColumn(
+                                        'institution_memberships.user_id',
+                                        'users.id'
+                                    )
+                                    ->where(
+                                        'institution_memberships.institution_id',
+                                        $institutionId
+                                    )
+                                    ->where(
+                                        'institution_memberships.status',
+                                        'active'
+                                    );
+                            })
+                            ->where(function ($search) use ($term) {
+                                $search->where('name', 'like', "%{$term}%")
+                                    ->orWhere('email', 'like', "%{$term}%");
+                            });
+                    })
+                    ->orWhere(function ($query) use ($institutionId, $term) {
+                        $query->where('institution_id', $institutionId)
+                            ->where('status', 'active')
+                            ->where('employee_code', 'like', "%{$term}%")
+                            ->whereHas(
+                                'user',
+                                fn($userQuery) =>
+                                    $userQuery->whereExists(
+                                        function ($membership) use ($institutionId) {
+                                            $membership->selectRaw('1')
+                                                ->from('institution_memberships')
+                                                ->whereColumn(
+                                                    'institution_memberships.user_id',
+                                                    'users.id'
+                                                )
+                                                ->where(
+                                                    'institution_memberships.institution_id',
+                                                    $institutionId
+                                                )
+                                                ->where(
+                                                    'institution_memberships.status',
+                                                    'active'
+                                                );
+                                        }
+                                    )
+                            );
+                    })
+                    ->with('user')
+                    ->orderBy('employee_code')
+                    ->limit(8)
+                    ->get();
+            }
+        }
+
+        if (
+            $this->selectedTeacherId !== '' &&
+            ctype_digit($this->selectedTeacherId)
+        ) {
+            $selectedAssignmentTeacher = Teacher::query()
+                ->where('institution_id', $institutionId)
+                ->where('status', 'active')
+                ->with('user')
+                ->find((int) $this->selectedTeacherId);
+        }
+
         return view(
             'livewire.academic.setup.academic-setup',
             compact(
@@ -950,6 +1365,11 @@ class AcademicSetup extends Component
                 'maximumPeriods',
                 'missingPeriodPositions',
                 'setupGroups',
+                'assignmentGroups',
+                'assignmentSubjects',
+                'teacherResults',
+                'selectedAssignmentTeacher',
+                'selectedAssignmentGroup',
             )
         )->layout('layouts.academic', [
                     'title' => 'Configuración académica',

@@ -25,4 +25,9 @@ class Teacher extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function assignments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(TeacherAssignment::class);
+    }
 }

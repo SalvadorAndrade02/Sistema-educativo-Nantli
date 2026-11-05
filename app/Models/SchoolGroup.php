@@ -38,4 +38,9 @@ class SchoolGroup extends Model
     {
         return $this->belongsTo(StudyPlan::class);
     }
+
+    public function teacherAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(TeacherAssignment::class);
+    }
 }
