@@ -108,6 +108,31 @@ class AcademicCycleActivationService
             }
         }
 
+        $policy = $cycle->gradingPolicy;
+
+        if (!$policy) {
+            $errors[] = 'Configura las reglas de evaluación antes de activar el ciclo.';
+        } else {
+            $periodIds = $cycle->gradingPeriods()
+                ->pluck('id')
+                ->map(fn($id) => (string) $id)
+                ->sort()
+                ->values()
+                ->all();
+
+            $weights = $policy->period_weights ?? [];
+            $weightIds = array_map('strval', array_keys($weights));
+
+            sort($weightIds);
+
+            if (
+                $periodIds !== $weightIds ||
+                array_sum(array_map('intval', $weights)) !== 100
+            ) {
+                $errors[] = 'Las ponderaciones de los periodos no son válidas.';
+            }
+        }
+
         return [
             'ready' => empty($errors),
             'errors' => $errors,
@@ -139,7 +164,6 @@ class AcademicCycleActivationService
                     ),
                 ]);
             }
-
             $cycle->update([
                 'status' => 'active',
             ]);

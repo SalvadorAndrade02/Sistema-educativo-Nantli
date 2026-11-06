@@ -60,4 +60,9 @@ class AcademicCycle extends Model
     {
         return $this->hasMany(StudentEnrollment::class);
     }
+
+    public function gradingPolicy(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(GradingPolicy::class);
+    }
 }

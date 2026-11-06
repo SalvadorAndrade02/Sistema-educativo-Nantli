@@ -18,6 +18,7 @@ use App\Livewire\Academic\Students\ManageStudents;
 use App\Livewire\Academic\Enrollments\ManageEnrollments;
 use App\Livewire\Academic\Teachers\TeacherClassroom;
 use App\Livewire\Academic\Cycles\ActivateCycle;
+use App\Livewire\Academic\Grading\ManageGradingPolicy;
 
 Route::redirect('/', '/dashboard');
 
@@ -121,6 +122,11 @@ Route::middleware([
         '/academic/cycles/activation',
         ActivateCycle::class
     )->name('academic.cycles.activation');
+
+    Route::livewire(
+        '/academic/grading/policy',
+        ManageGradingPolicy::class
+    )->name('academic.grading.policy');
 });
 
 Route::middleware(['auth'])
