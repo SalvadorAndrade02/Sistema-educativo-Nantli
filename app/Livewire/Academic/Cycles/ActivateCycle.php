@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Livewire\Academic\Cycles;
+
+use App\Models\AcademicCycle;
+use App\Services\AcademicCycleActivationService;
+use App\Services\InstitutionAccessService;
+use Livewire\Component;
+
+class ActivateCycle extends Component
+{
+    public string $selectedCycleId = '';
+
+    private function institutionId(): int
+    {
+        return app(InstitutionAccessService::class)
+            ->authorize('academic.configure');
+    }
+
+    private function selectedCycle(): ?AcademicCycle
+    {
+        if (
+            $this->selectedCycleId === '' ||
+            !ctype_digit($this->selectedCycleId)
+        ) {
+            return null;
+        }
+
+        return AcademicCycle::query()
+            ->where('institution_id', $this->institutionId())
+            ->where('education_level', 'university')
+            ->find((int) $this->selectedCycleId);
+    }
+
+    public function updatedSelectedCycleId(): void
+    {
+        $this->resetValidation();
+    }
+
+    public function activate(): void
+    {
+        $institutionId = $this->institutionId();
+
+        $cycle = $this->selectedCycle();
+
+        abort_unless($cycle, 404);
+
+        app(AcademicCycleActivationService::class)
+            ->activate($cycle->id, $institutionId);
+
+        session()->flash(
+            'success',
+            'El ciclo escolar fue activado correctamente.'
+        );
+    }
+
+    public function render()
+    {
+        $institutionId = $this->institutionId();
+
+        $cycles = AcademicCycle::query()
+            ->where('institution_id', $institutionId)
+            ->where('education_level', 'university')
+            ->whereIn('status', ['draft', 'active'])
+            ->orderByDesc('starts_at')
+            ->get();
+
+        $cycle = $this->selectedCycle();
+
+        $review = $cycle
+            ? app(AcademicCycleActivationService::class)
+                ->review($cycle)
+            : null;
+
+        return view(
+            'livewire.academic.cycles.activate-cycle',
+            compact('cycles', 'cycle', 'review')
+        )->layout('layouts.academic', [
+                    'title' => 'Activar ciclo escolar',
+                ]);
+    }
+}

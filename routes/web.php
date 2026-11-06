@@ -16,6 +16,8 @@ use App\Livewire\Academic\Teachers\ManageTeachers;
 use App\Livewire\Academic\Teachers\TeacherDashboard;
 use App\Livewire\Academic\Students\ManageStudents;
 use App\Livewire\Academic\Enrollments\ManageEnrollments;
+use App\Livewire\Academic\Teachers\TeacherClassroom;
+use App\Livewire\Academic\Cycles\ActivateCycle;
 
 Route::redirect('/', '/dashboard');
 
@@ -105,14 +107,6 @@ Route::middleware([
         ManageTeachers::class
     )->name('academic.teachers.index');
 
-    Route::middleware(['auth'])
-        ->group(function () {
-            Route::livewire(
-                '/teacher',
-                TeacherDashboard::class
-            )->name('teacher.dashboard');
-        });
-
     Route::livewire(
         '/academic/students',
         ManageStudents::class
@@ -122,7 +116,27 @@ Route::middleware([
         '/academic/enrollments',
         ManageEnrollments::class
     )->name('academic.enrollments.index');
+
+    Route::livewire(
+        '/academic/cycles/activation',
+        ActivateCycle::class
+    )->name('academic.cycles.activation');
 });
+
+Route::middleware(['auth'])
+    ->group(function () {
+        Route::livewire(
+            '/teacher',
+            TeacherDashboard::class
+        )->name('teacher.dashboard');
+    });
+
+Route::livewire(
+    '/teacher/classes/{assignment}',
+    TeacherClassroom::class
+)
+    ->whereNumber('assignment')
+    ->name('teacher.classroom');
 
 Route::post('/logout', [
     LoginController::class,

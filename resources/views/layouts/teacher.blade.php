@@ -27,21 +27,38 @@
                 </p>
             </div>
 
+
             <nav class="flex gap-2 overflow-x-auto p-4 lg:flex-col" aria-label="Navegación docente">
 
-                <a href="{{ route('teacher.dashboard') }}"
-                    class="whitespace-nowrap rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold text-white">
-                    Mi panel
+                {{-- Panel principal --}}
+                <a href="{{ route('teacher.dashboard') }}" @class([
+                    'whitespace-nowrap rounded-xl px-4 py-3 text-sm font-semibold transition',
+                    'bg-white/10 text-white' => request()->routeIs('teacher.dashboard'),
+                    'text-slate-200 hover:bg-white/10' => !request()->routeIs('teacher.dashboard'),
+                ])>
+
+        Mi panel
                 </a>
 
-                <span class="whitespace-nowrap rounded-xl px-4 py-3 text-sm text-slate-400">
-                    Mis grupos · Próximamente
-                </span>
+                {{-- Grupos y materias asignadas --}}
+                <a href="{{ route('teacher.dashboard') }}#mis-asignaciones" @class([
+                    'whitespace-nowrap rounded-xl px-4 py-3 text-sm font-semibold transition',
+                    'bg-white/10 text-white' => request()->routeIs('teacher.classroom'),
+                    'text-slate-200 hover:bg-white/10' => !request()->routeIs('teacher.classroom'),
+                ])>
 
-                <span class="whitespace-nowrap rounded-xl px-4 py-3 text-sm text-slate-400">
+        Mis grupos
+                </a>
+
+                {{-- Funcionalidad pendiente --}}
+                <span class="cursor-not-allowed whitespace-nowrap rounded-xl px-4 py-3 text-sm text-slate-400"
+                    aria-disabled="true">
+
                     Calificaciones · Próximamente
                 </span>
+
             </nav>
+
         </aside>
 
         <div class="min-w-0 flex-1">

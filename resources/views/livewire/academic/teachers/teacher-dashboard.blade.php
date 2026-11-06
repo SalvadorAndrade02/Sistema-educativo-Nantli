@@ -58,7 +58,7 @@
 
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <section id="mis-asignaciones" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
 
         <h2 class="text-xl font-bold text-slate-900">
             Mis asignaciones académicas
@@ -69,36 +69,49 @@
 
             @forelse ($assignments as $assignment)
 
-                <article wire:key="my-assignment-{{ $assignment->id }}" class="rounded-xl border border-slate-200 p-5">
+                        <article wire:key="my-assignment-{{ $assignment->id }}" class="rounded-xl border border-slate-200 p-5">
 
-                    <div class="flex flex-wrap items-start justify-between gap-4">
+                            <div class="flex flex-wrap items-start justify-between gap-4">
 
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wide text-sky-700">
-                                {{ $assignment->schoolGroup->studyProgram->name }}
-                            </p>
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-sky-700">
+                                        {{ $assignment->schoolGroup->studyProgram->name }}
+                                    </p>
 
-                            <h3 class="mt-2 text-lg font-bold text-slate-900">
-                                {{ $assignment->subject->name }}
-                            </h3>
+                                    <h3 class="mt-2 text-lg font-bold text-slate-900">
+                                        {{ $assignment->subject->name }}
+                                    </h3>
 
-                            <p class="mt-1 text-sm text-slate-500">
-                                {{ $assignment->subject->code }}
-                            </p>
+                                    <p class="mt-1 text-sm text-slate-500">
+                                        {{ $assignment->subject->code }}
+                                    </p>
 
-                            <p class="mt-3 text-sm text-slate-600">
-                                Grupo
-                                {{ $assignment->schoolGroup->semester }}-{{ $assignment->schoolGroup->code }}
-                                · {{ $assignment->schoolGroup->academicCycle->name }}
-                            </p>
-                        </div>
+                                    <p class="mt-3 text-sm text-slate-600">
+                                        Grupo
+                                        {{ $assignment->schoolGroup->semester }}-{{ $assignment->schoolGroup->code }}
+                                        · {{ $assignment->schoolGroup->academicCycle->name }}
+                                    </p>
+                                </div>
 
-                        <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                            Asignado
-                        </span>
+                                <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                    Asignado
+                                </span>
 
-                    </div>
-                </article>
+                            </div>
+
+
+                            <div class="mt-5 border-t border-slate-100 pt-4">
+
+                                <a href="{{ route('teacher.classroom', [
+                    'assignment' => $assignment->id,
+                ]) }}" class="inline-flex items-center justify-center rounded-xl bg-[#15213d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e]">
+
+                                    Ver mi salón
+                                </a>
+
+                            </div>
+
+                        </article>
 
             @empty
 

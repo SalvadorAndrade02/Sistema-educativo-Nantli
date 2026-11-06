@@ -81,6 +81,7 @@ class LoginController extends Controller
             ])->onlyInput('email');
         }
 
+
         $request->session()->regenerate();
 
         $request->session()->put(
@@ -88,9 +89,23 @@ class LoginController extends Controller
             $membership->institution_id
         );
 
+        // Establecer el contexto de permisos institucional.
+        setPermissionsTeamId($membership->institution_id);
+
+        // Limpiar los roles y permisos previamente cargados.
+        $user->unsetRelation('roles');
+        $user->unsetRelation('permissions');
+
         RateLimiter::clear($key);
 
+        // Identificar el rol dentro de la institución seleccionada.
+        if ($user->hasRole('docente')) {
+            return redirect()->route('teacher.dashboard');
+        }
+
+        // Los administradores conservan su panel habitual.
         return redirect()->route('dashboard');
+
     }
 
     public function destroy(Request $request): RedirectResponse
