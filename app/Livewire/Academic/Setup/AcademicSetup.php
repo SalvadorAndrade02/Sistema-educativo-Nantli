@@ -16,6 +16,8 @@ use App\Models\AcademicTemplate;
 use App\Models\SchoolGroup;
 use App\Models\Teacher;
 use App\Models\TeacherAssignment;
+use App\Services\AcademicPeriodService;
+use App\Services\AcademicGroupService;
 
 class AcademicSetup extends Component
 {
@@ -747,6 +749,7 @@ class AcademicSetup extends Component
     }
 
 
+
     public function addGradingPeriod(): void
     {
         $institutionId = $this->institutionId();
@@ -754,106 +757,30 @@ class AcademicSetup extends Component
         abort_unless($this->step === 4, 403);
 
         $plan = $this->selectedPlan();
-        abort_unless($plan && $plan->status === 'published', 403);
+
+        abort_unless(
+            $plan && $plan->status === 'published',
+            403
+        );
 
         $cycle = $this->selectedCycle();
+
         abort_unless($cycle, 404);
 
-        $data = $this->validate([
-            'periodName' => ['required', 'string', 'min:3', 'max:100'],
-            'periodPosition' => ['required', 'integer', 'between:1,6'],
-            'periodStartsAt' => ['required', 'date_format:Y-m-d'],
-            'periodEndsAt' => [
-                'required',
-                'date_format:Y-m-d',
-                'after_or_equal:periodStartsAt',
-            ],
-            'periodCaptureStartsAt' => [
-                'required',
-                'date_format:Y-m-d',
-                'after_or_equal:periodStartsAt',
-                'before_or_equal:periodEndsAt',
-            ],
-            'periodCaptureEndsAt' => [
-                'required',
-                'date_format:Y-m-d',
-                'after_or_equal:periodCaptureStartsAt',
-                'before_or_equal:periodEndsAt',
-            ],
-        ]);
-
-        DB::transaction(function () use ($institutionId, $cycle, $data) {
-            $locked = AcademicCycle::query()
-                ->where('institution_id', $institutionId)
-                ->whereKey($cycle->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            abort_unless($locked->status === 'draft', 403);
-
-            $maximum = (int) (
-                $locked->configuration['periods_count'] ?? 0
-            );
-
-            $position = (int) $data['periodPosition'];
-
-            if (
-                $maximum < 1 ||
-                $maximum > 6 ||
-                $position > $maximum ||
-                $locked->gradingPeriods()->count() >= $maximum
-            ) {
-                throw ValidationException::withMessages([
-                    'periodPosition' =>
-                        'El ciclo ya alcanzó el máximo de periodos.',
-                ]);
-            }
-
-            if (
-                $data['periodStartsAt'] <
-                $locked->starts_at->toDateString() ||
-                $data['periodEndsAt'] >
-                $locked->ends_at->toDateString()
-            ) {
-                throw ValidationException::withMessages([
-                    'periodStartsAt' =>
-                        'El periodo debe quedar dentro del ciclo escolar.',
-                ]);
-            }
-
-            if (
-                $locked->gradingPeriods()
-                    ->where('position', $position)
-                    ->exists()
-            ) {
-                throw ValidationException::withMessages([
-                    'periodPosition' =>
-                        'Ese número de periodo ya está ocupado.',
-                ]);
-            }
-
-            $overlap = $locked->gradingPeriods()
-                ->where('starts_at', '<=', $data['periodEndsAt'])
-                ->where('ends_at', '>=', $data['periodStartsAt'])
-                ->exists();
-
-            if ($overlap) {
-                throw ValidationException::withMessages([
-                    'periodStartsAt' =>
-                        'Las fechas se superponen con otro periodo.',
-                ]);
-            }
-
-            $locked->gradingPeriods()->create([
-                'name' => trim($data['periodName']),
-                'position' => $position,
-                'starts_at' => $data['periodStartsAt'],
-                'ends_at' => $data['periodEndsAt'],
-                'capture_starts_at' => $data['periodCaptureStartsAt'],
-                'capture_ends_at' => $data['periodCaptureEndsAt'],
-                'status' => 'draft',
-            ]);
-        });
+        app(AcademicPeriodService::class)->create(
+            $institutionId,
+            $cycle->id,
+            [
+                'periodName' => $this->periodName,
+                'periodPosition' => $this->periodPosition,
+                'periodStartsAt' => $this->periodStartsAt,
+                'periodEndsAt' => $this->periodEndsAt,
+                'periodCaptureStartsAt' =>
+                    $this->periodCaptureStartsAt,
+                'periodCaptureEndsAt' =>
+                    $this->periodCaptureEndsAt,
+            ]
+        );
 
         $this->reset([
             'periodName',
@@ -869,6 +796,7 @@ class AcademicSetup extends Component
             'Periodo de evaluación agregado correctamente.'
         );
     }
+
 
 
     public function continueToGroups(): void
@@ -926,166 +854,43 @@ class AcademicSetup extends Component
     }
 
 
+
     public function createGroup(): void
     {
         $institutionId = $this->institutionId();
 
         abort_unless($this->step === 5, 403);
 
-        $this->groupCode = strtoupper(trim($this->groupCode));
+        $program = $this->selectedProgram();
+        $plan = $this->selectedPlan();
+        $cycle = $this->selectedCycle();
 
-        $data = $this->validate([
-            'groupSemester' => [
-                'required',
-                'integer',
-                'between:1,12',
-            ],
-            'groupCode' => [
-                'required',
-                'string',
-                'max:20',
-                'regex:/^[A-Z0-9_-]+$/',
-            ],
-            'groupShift' => [
-                'required',
-                Rule::in(['morning', 'afternoon', 'mixed']),
-            ],
+        abort_unless(
+            $program && $plan && $cycle,
+            404
+        );
+
+        $this->groupCode = strtoupper(
+            trim($this->groupCode)
+        );
+
+        app(AcademicGroupService::class)->create(
+            $institutionId,
+            $cycle->id,
+            [
+                'studyProgramId' => (string) $program->id,
+                'studyPlanId' => (string) $plan->id,
+                'groupSemester' => $this->groupSemester,
+                'groupCode' => $this->groupCode,
+                'groupShift' => $this->groupShift,
+            ]
+        );
+
+        $this->reset([
+            'groupSemester',
+            'groupCode',
         ]);
 
-        try {
-            DB::transaction(function () use ($institutionId, $data) {
-                $program = $this->selectedProgram();
-                $selectedPlan = $this->selectedPlan();
-                $selectedCycle = $this->selectedCycle();
-
-                abort_unless(
-                    $program && $selectedPlan && $selectedCycle,
-                    404
-                );
-
-                // Bloqueamos el ciclo antes de crear el grupo.
-                $cycle = AcademicCycle::query()
-                    ->where('institution_id', $institutionId)
-                    ->where('education_level', 'university')
-                    ->whereKey($selectedCycle->id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                if ($cycle->status !== 'draft') {
-                    throw ValidationException::withMessages([
-                        'selectedCycleId' =>
-                            'El ciclo ya no permite registrar grupos.',
-                    ]);
-                }
-
-                $maximum = (int) (
-                    $cycle->configuration['periods_count'] ?? 0
-                );
-
-                $positions = $cycle->gradingPeriods()
-                    ->orderBy('position')
-                    ->pluck('position')
-                    ->map(fn($value) => (int) $value)
-                    ->all();
-
-                if (
-                    $maximum < 1 ||
-                    $maximum > 6 ||
-                    $positions !== range(1, $maximum)
-                ) {
-                    throw ValidationException::withMessages([
-                        'selectedCycleId' =>
-                            'El calendario del ciclo está incompleto.',
-                    ]);
-                }
-
-                $program = StudyProgram::query()
-                    ->where('institution_id', $institutionId)
-                    ->where('education_level', 'university')
-                    ->where('status', 'active')
-                    ->findOrFail($program->id);
-
-                $semester = (int) $data['groupSemester'];
-
-                if (
-                    $semester < 1 ||
-                    $semester > (int) $program->total_semesters
-                ) {
-                    throw ValidationException::withMessages([
-                        'groupSemester' =>
-                            'El semestre supera la duración de la carrera.',
-                    ]);
-                }
-
-                $plan = StudyPlan::query()
-                    ->where('study_program_id', $program->id)
-                    ->where('status', 'published')
-                    ->find($selectedPlan->id);
-
-                if (!$plan) {
-                    throw ValidationException::withMessages([
-                        'selectedPlanId' =>
-                            'El plan publicado no está disponible.',
-                    ]);
-                }
-
-                $hasSubjects = $plan->planSubjects()
-                    ->where('semester', $semester)
-                    ->whereHas(
-                        'subject',
-                        fn($query) =>
-                            $query->where('institution_id', $institutionId)
-                                ->where('education_level', 'university')
-                                ->where('status', 'active')
-                    )
-                    ->exists();
-
-                if (!$hasSubjects) {
-                    throw ValidationException::withMessages([
-                        'groupSemester' =>
-                            'El plan no tiene materias activas para este semestre.',
-                    ]);
-                }
-
-                $duplicate = SchoolGroup::query()
-                    ->where('academic_cycle_id', $cycle->id)
-                    ->where('study_program_id', $program->id)
-                    ->where('semester', $semester)
-                    ->where('code', $data['groupCode'])
-                    ->exists();
-
-                if ($duplicate) {
-                    throw ValidationException::withMessages([
-                        'groupCode' =>
-                            'Ese grupo ya está registrado en el ciclo.',
-                    ]);
-                }
-
-                SchoolGroup::create([
-                    'academic_cycle_id' => $cycle->id,
-                    'study_program_id' => $program->id,
-                    'study_plan_id' => $plan->id,
-                    'semester' => $semester,
-                    'code' => $data['groupCode'],
-                    'shift' => $data['groupShift'],
-                    'status' => 'active',
-                ]);
-            });
-        } catch (QueryException $exception) {
-            if (
-                ($exception->errorInfo[0] ?? null) === '23000'
-                && (int) ($exception->errorInfo[1] ?? 0) === 1062
-            ) {
-                throw ValidationException::withMessages([
-                    'groupCode' =>
-                        'Ese grupo ya está registrado.',
-                ]);
-            }
-
-            throw $exception;
-        }
-
-        $this->reset(['groupSemester', 'groupCode']);
         $this->groupShift = 'morning';
 
         session()->flash(
@@ -1093,6 +898,7 @@ class AcademicSetup extends Component
             'Grupo creado y vinculado al plan de estudios.'
         );
     }
+
 
 
     public function render()

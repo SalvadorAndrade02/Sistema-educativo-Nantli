@@ -77,16 +77,11 @@
                     'bg-amber-50 text-amber-700' => $cycle->status === 'draft',
                     'bg-slate-100 text-slate-600' => !in_array($cycle->status, ['draft', 'active']),
                 ])>
-                    {{ match ($cycle->status) {
-            'draft' => 'En preparación',
-            'active' => 'Activo',
-            default => 'Finalizado o inactivo',
-        } }}
+                    {{ match ($cycle->status) { 'draft' => 'En preparación', 'active' => 'Activo', default => 'Finalizado o inactivo', } }}
                 </span>
             </div>
 
             <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-
                 <div class="rounded-xl bg-slate-50 p-4">
                     <p class="text-sm text-slate-500">
                         Grupos
@@ -166,28 +161,17 @@
                         'bg-emerald-50 text-emerald-700' => $cycle->gradingPolicy,
                         'bg-amber-50 text-amber-700' => !$cycle->gradingPolicy,
                     ])>
-                        {{ $cycle->gradingPolicy
-            ? 'Configuradas'
-            : 'Pendientes' }}
+                        {{ $cycle->gradingPolicy ? 'Configuradas' : 'Pendientes' }}
                     </span>
                 </div>
 
                 @if ($cycle->status === 'draft' && $review)
 
-                    <div class="rounded-xl border p-4
-                                                        {{ $review['ready']
-                    ? 'border-emerald-200 bg-emerald-50'
-                    : 'border-amber-200 bg-amber-50' }}">
-
-                        <p class="font-semibold text-sm
-                                                            {{ $review['ready']
-                    ? 'text-emerald-800'
-                    : 'text-amber-800' }}">
-                            {{ $review['ready']
-                    ? 'El ciclo cumple los requisitos de activación.'
-                    : 'El ciclo requiere ajustes antes de activarse.' }}
+                    <div
+                        class="rounded-xl border p-4{{ $review['ready'] ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50' }}">
+                        <p class="font-semibold text-sm{{ $review['ready'] ? 'text-emerald-800' : 'text-amber-800' }}">
+                            {{ $review['ready'] ? 'El ciclo cumple los requisitos de activación.' : 'El ciclo requiere ajustes antes de activarse.' }}
                         </p>
-
                         @if (!$review['ready'])
                             <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-amber-800">
                                 @foreach (array_slice($review['errors'], 0, 4) as $error)
@@ -226,33 +210,28 @@
 
             <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
 
-                <a href="{{ route('academic.grading.policy', [
-            'cycle' => $cycle->id
-        ]) }}"
+                <a href="{{ route('academic.grading.policy', ['cycle' => $cycle->id]) }}"
                     class="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50">
-
                     Reglas de evaluación
                 </a>
 
-                <a href="{{ route('academic.cycles.activation', [
-            'cycle' => $cycle->id
-        ]) }}"
+                <a href="{{ route('academic.cycles.activation', ['cycle' => $cycle->id]) }}"
                     class="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50">
-
                     Activación del ciclo
                 </a>
 
-                <a href="{{ route('academic.enrollments.index', [
-            'cycle' => $cycle->id
-        ]) }}"
+                <a href="{{ route('academic.enrollments.index', ['cycle' => $cycle->id]) }}"
                     class="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50">
-
                     Inscripciones
+                </a>
+
+                <a href="{{ route('academic.cycles.prepare', ['cycle' => $cycle->id,]) }}"
+                    class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#15213d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e]">
+                    {{ $cycle->status === 'draft' ? 'Continuar preparación' : 'Consultar preparación' }}
                 </a>
 
             </div>
         </nav>
-
 
     @else
 

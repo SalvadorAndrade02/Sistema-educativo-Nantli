@@ -173,7 +173,7 @@
                     </div>
 
                     <div class="mt-5 flex justify-end border-t border-slate-100 pt-4">
-                        <a href="{{ route('academic.center', ['cycle' => $cycle->id,]) }}"
+                        <a href="{{ route('academic.cycles.prepare', ['cycle' => $cycle->id,]) }}"
                             class="inline-flex items-center justify-center rounded-xl border border-[#15213d] px-4 py-2.5 text-sm font-semibold text-[#15213d] transition hover:bg-slate-50">{{ $cycle->status === 'draft' ? 'Continuar configuración' : 'Administrar ciclo' }}
                         </a>
                     </div>

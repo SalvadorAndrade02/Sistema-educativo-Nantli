@@ -7,6 +7,7 @@ use App\Services\InstitutionAccessService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
+use App\Models\AcademicTemplate;
 
 class ManageAcademicCycles extends Component
 {
@@ -97,38 +98,55 @@ class ManageAcademicCycles extends Component
                 'Selecciona entre 1 y 6 periodos.',
         ]);
 
-        $cycle = DB::transaction(function () use ($institutionId, $validated) {
+
+        $template = AcademicTemplate::query()
+            ->where('code', 'UNIVERSITY_DEFAULT')
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $cycle = DB::transaction(function () use ($institutionId, $validated, $template) {
+            // Tomamos los parámetros de la plantilla oficial
+            // y personalizamos la cantidad de parciales.
+            $configuration = array_merge(
+                (array) $template->configuration,
+                [
+                    'periods_count' =>
+                        (int) $validated['periodsCount'],
+                    'starts_at' => $validated['startsAt'],
+                    'ends_at' => $validated['endsAt'],
+                ]
+            );
+
             $cycle = new AcademicCycle();
 
             $cycle->institution_id = $institutionId;
+            $cycle->academic_template_id = $template->id;
+
             $cycle->name = $validated['name'];
             $cycle->code = $validated['code'];
+
+            $cycle->education_level = 'university';
 
             $cycle->starts_at = $validated['startsAt'];
             $cycle->ends_at = $validated['endsAt'];
 
-            // Todo ciclo nuevo comienza sin activar.
             $cycle->status = 'draft';
 
-            // Conservamos la estructura de configuración
-            // ya utilizada por el asistente académico.
-            $cycle->configuration = [
-                'periods_count' => (int) $validated['periodsCount'],
-                'starts_at' => $validated['startsAt'],
-                'ends_at' => $validated['endsAt'],
-            ];
+            $cycle->template_version = $template->version;
+            $cycle->configuration = $configuration;
 
             $cycle->save();
 
             return $cycle;
         });
 
+
         session()->flash(
             'success',
             'Ciclo escolar creado. Continúa con su configuración.'
         );
 
-        return redirect()->route('academic.center', [
+        return redirect()->route('academic.cycles.prepare', [
             'cycle' => $cycle->id,
         ]);
     }
