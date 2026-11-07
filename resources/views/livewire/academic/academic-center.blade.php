@@ -1,20 +1,32 @@
 <div class="mx-auto max-w-7xl space-y-7">
 
     {{-- Encabezado --}}
-    <header>
-        <p class="text-sm font-semibold text-sky-700">
-            Gestión académica
-        </p>
 
-        <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-            Centro académico
-        </h1>
+    <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <p class="text-sm font-semibold text-sky-700">
+                Gestión académica
+            </p>
 
-        <p class="mt-2 max-w-2xl text-sm text-slate-500">
-            Consulta el estado de tus ciclos escolares
-            y administra sus operaciones desde un solo lugar.
-        </p>
+            <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+                Centro académico
+            </h1>
+
+            <p class="mt-2 text-sm text-slate-500">
+                Administra tus ciclos, grupos y operaciones escolares.
+            </p>
+        </div>
+
+
+        <a href="{{ route('academic.cycles.index') }}"
+            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#15213d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e]">
+            <span aria-hidden="true">+</span>
+            Gestionar ciclos escolares
+        </a>
+
+
     </header>
+
 
     {{-- Selección de ciclo --}}
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -163,12 +175,12 @@
                 @if ($cycle->status === 'draft' && $review)
 
                     <div class="rounded-xl border p-4
-                                        {{ $review['ready']
+                                                        {{ $review['ready']
                     ? 'border-emerald-200 bg-emerald-50'
                     : 'border-amber-200 bg-amber-50' }}">
 
                         <p class="font-semibold text-sm
-                                            {{ $review['ready']
+                                                            {{ $review['ready']
                     ? 'text-emerald-800'
                     : 'text-amber-800' }}">
                             {{ $review['ready']

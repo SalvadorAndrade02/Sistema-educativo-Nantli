@@ -21,6 +21,7 @@ use App\Livewire\Academic\Cycles\ActivateCycle;
 use App\Livewire\Academic\Grading\ManageGradingPolicy;
 use App\Livewire\Academic\Teachers\TeacherGradebook;
 use App\Livewire\Academic\AcademicCenter;
+use App\Livewire\Academic\Cycles\ManageAcademicCycles;
 
 Route::redirect('/', '/dashboard');
 
@@ -134,6 +135,11 @@ Route::middleware([
         '/academic/center',
         AcademicCenter::class
     )->name('academic.center');
+
+    Route::livewire(
+        '/academic/cycles',
+        ManageAcademicCycles::class
+    )->name('academic.cycles.index');
 });
 
 Route::middleware(['auth'])
