@@ -37,6 +37,38 @@ class ManageGradingPolicy extends Component
             ->find((int) $this->selectedCycleId);
     }
 
+
+    public function mount(): void
+    {
+        $cycleId = request()->query('cycle');
+
+        if (
+            !is_string($cycleId) ||
+            !ctype_digit($cycleId)
+        ) {
+            return;
+        }
+
+        $institutionId = $this->institutionId();
+
+        $exists = AcademicCycle::query()
+            ->where('institution_id', $institutionId)
+            ->where('education_level', 'university')
+            ->whereKey((int) $cycleId)
+            ->exists();
+
+        if (!$exists) {
+            return;
+        }
+
+        $this->selectedCycleId = $cycleId;
+
+        // Reutiliza el método existente que carga
+        // escala, ponderaciones y política guardada.
+        $this->updatedSelectedCycleId();
+    }
+
+
     public function updatedSelectedCycleId(): void
     {
         $this->resetValidation();

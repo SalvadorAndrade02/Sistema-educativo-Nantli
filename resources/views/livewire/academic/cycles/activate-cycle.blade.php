@@ -1,5 +1,13 @@
 <div class="mx-auto max-w-5xl space-y-7">
 
+
+    <a href="{{ route('academic.center', ['cycle' => $selectedCycleId ?: null,]) }}"
+        class="inline-flex items-center gap-2 text-sm font-semibold text-sky-700 transition hover:text-sky-900">
+        <span aria-hidden="true">←</span>
+        Volver al Centro académico
+    </a>
+
+
     <header>
         <p class="text-sm font-semibold text-sky-700">
             Gestión académica

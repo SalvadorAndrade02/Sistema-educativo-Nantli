@@ -163,12 +163,12 @@
                 @if ($cycle->status === 'draft' && $review)
 
                     <div class="rounded-xl border p-4
-                                {{ $review['ready']
+                                        {{ $review['ready']
                     ? 'border-emerald-200 bg-emerald-50'
                     : 'border-amber-200 bg-amber-50' }}">
 
                         <p class="font-semibold text-sm
-                                    {{ $review['ready']
+                                            {{ $review['ready']
                     ? 'text-emerald-800'
                     : 'text-amber-800' }}">
                             {{ $review['ready']
@@ -196,6 +196,51 @@
 
             </div>
         </section>
+
+
+        {{-- Navegación contextual del ciclo --}}
+        <nav aria-label="Herramientas del ciclo escolar"
+            class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+
+            <div class="mb-4">
+                <h2 class="text-lg font-bold text-slate-900">
+                    Administrar este ciclo
+                </h2>
+
+                <p class="mt-1 text-sm text-slate-500">
+                    Trabajando con {{ $cycle->code }}
+                </p>
+            </div>
+
+            <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+
+                <a href="{{ route('academic.grading.policy', [
+            'cycle' => $cycle->id
+        ]) }}"
+                    class="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50">
+
+                    Reglas de evaluación
+                </a>
+
+                <a href="{{ route('academic.cycles.activation', [
+            'cycle' => $cycle->id
+        ]) }}"
+                    class="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50">
+
+                    Activación del ciclo
+                </a>
+
+                <a href="{{ route('academic.enrollments.index', [
+            'cycle' => $cycle->id
+        ]) }}"
+                    class="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50">
+
+                    Inscripciones
+                </a>
+
+            </div>
+        </nav>
+
 
     @else
 

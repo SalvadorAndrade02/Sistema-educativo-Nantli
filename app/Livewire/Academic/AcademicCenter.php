@@ -9,9 +9,11 @@ use App\Models\TeacherAssignment;
 use App\Services\AcademicCycleActivationService;
 use App\Services\InstitutionAccessService;
 use Livewire\Component;
+use Livewire\Attributes\Url;
 
 class AcademicCenter extends Component
 {
+    #[Url(as: 'cycle', except: '')]
     public string $selectedCycleId = '';
 
     private function institutionId(): int
@@ -20,10 +22,29 @@ class AcademicCenter extends Component
             ->authorize('academic.configure');
     }
 
+
     public function mount(): void
     {
         $institutionId = $this->institutionId();
 
+        // Si la URL contiene un ciclo válido de la institución,
+        // respetamos esa selección.
+        if (
+            $this->selectedCycleId !== '' &&
+            ctype_digit($this->selectedCycleId)
+        ) {
+            $exists = AcademicCycle::query()
+                ->where('institution_id', $institutionId)
+                ->where('education_level', 'university')
+                ->whereKey((int) $this->selectedCycleId)
+                ->exists();
+
+            if ($exists) {
+                return;
+            }
+        }
+
+        // Si no hay selección válida, utilizamos el último ciclo.
         $cycle = AcademicCycle::query()
             ->where('institution_id', $institutionId)
             ->where('education_level', 'university')
@@ -35,6 +56,7 @@ class AcademicCenter extends Component
             ? (string) $cycle->id
             : '';
     }
+
 
     public function render()
     {
