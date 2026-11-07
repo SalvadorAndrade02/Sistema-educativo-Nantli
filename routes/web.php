@@ -19,6 +19,7 @@ use App\Livewire\Academic\Enrollments\ManageEnrollments;
 use App\Livewire\Academic\Teachers\TeacherClassroom;
 use App\Livewire\Academic\Cycles\ActivateCycle;
 use App\Livewire\Academic\Grading\ManageGradingPolicy;
+use App\Livewire\Academic\Teachers\TeacherGradebook;
 
 Route::redirect('/', '/dashboard');
 
@@ -143,6 +144,13 @@ Route::livewire(
 )
     ->whereNumber('assignment')
     ->name('teacher.classroom');
+
+Route::livewire(
+    '/teacher/classes/{assignment}/grades',
+    TeacherGradebook::class
+)
+    ->whereNumber('assignment')
+    ->name('teacher.grades');
 
 Route::post('/logout', [
     LoginController::class,

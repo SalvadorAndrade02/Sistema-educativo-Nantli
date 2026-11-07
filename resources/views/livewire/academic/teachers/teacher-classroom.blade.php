@@ -213,13 +213,24 @@
             </div>
 
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p class="font-semibold text-slate-700">
-                    Calificaciones
-                </p>
 
-                <p class="mt-2 text-sm text-slate-500">
-                    Próximamente
-                </p>
+                <a href="{{ route('teacher.grades', [
+    'assignment' => $assignment->id
+]) }}" class="block rounded-xl border border-slate-200 bg-white p-4 transition hover:border-sky-300 hover:bg-sky-50">
+
+                    <p class="font-semibold text-slate-900">
+                        Calificaciones
+                    </p>
+
+                    <p class="mt-2 text-sm text-slate-500">
+                        Consultar y capturar notas por periodo.
+                    </p>
+
+                    <p class="mt-3 text-sm font-semibold text-sky-700">
+                        Abrir calificaciones
+                    </p>
+                </a>
+
             </div>
         </div>
 

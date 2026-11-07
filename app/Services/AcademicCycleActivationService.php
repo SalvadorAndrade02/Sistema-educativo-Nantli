@@ -58,7 +58,10 @@ class AcademicCycleActivationService
                 fn($query) =>
                     $query->where('institution_id', $cycle->institution_id)
             )
-            ->with(['studyProgram', 'studyPlan'])
+            ->with([
+                'studyProgram',
+                'studyPlan.studyProgram',
+            ])
             ->get();
 
         if ($groups->isEmpty()) {
@@ -84,12 +87,16 @@ class AcademicCycleActivationService
                 $errors[] = "El grupo {$groupLabel} tiene un plan incompatible.";
             }
 
+
             if (
-                (int) $group->studyPlan->institution_id !==
+                !$group->studyPlan->studyProgram ||
+                (int) $group->studyPlan->studyProgram->institution_id !==
                 (int) $cycle->institution_id
             ) {
-                $errors[] = "El grupo {$groupLabel} utiliza un plan de otra institución.";
+                $errors[] =
+                    "El grupo {$groupLabel} utiliza un plan de otra institución.";
             }
+
 
             if (
                 $group->status === 'active' &&
