@@ -2,9 +2,14 @@
 
 namespace App\Livewire\Academic\Teachers;
 
+use App\Models\GradingPeriod;
 use App\Models\StudentEnrollment;
+use App\Models\StudentGrade;
 use App\Models\TeacherAssignment;
+use App\Services\StudentGradeService;
 use App\Services\TeacherAccessService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -14,20 +19,13 @@ class TeacherClassroom extends Component
 
     public int $assignmentId;
 
+    public string $tab = 'students';
     public string $search = '';
+    public string $selectedPeriodId = '';
 
-    public function mount(int $assignment): void
-    {
-        $this->assignmentId = $assignment;
-
-        // Comprobar acceso desde la primera petición.
-        $this->authorizedAssignment();
-    }
-
-    public function updatedSearch(): void
-    {
-        $this->resetPage();
-    }
+    // Clave: ID de inscripción.
+    // Valor: calificación escrita o previamente guardada.
+    public array $gradeInputs = [];
 
     private function authorizedAssignment(): TeacherAssignment
     {
@@ -68,33 +66,180 @@ class TeacherClassroom extends Component
             )
             ->with([
                 'subject',
-                'schoolGroup.academicCycle',
+                'schoolGroup.academicCycle.gradingPolicy',
                 'schoolGroup.studyProgram',
-                'schoolGroup.studyPlan',
             ])
             ->firstOrFail();
     }
 
+    public function mount(int $assignment): void
+    {
+        $this->assignmentId = $assignment;
+
+        $this->authorizedAssignment();
+
+        if (request()->query('tab') === 'grades') {
+            $this->tab = 'grades';
+        }
+    }
+
+    public function switchTab(string $tab): void
+    {
+        $this->authorizedAssignment();
+
+        abort_unless(in_array(
+            $tab,
+            ['students', 'grades'],
+            true
+        ), 404);
+
+        if ($this->tab !== $tab) {
+            $this->tab = $tab;
+            $this->search = '';
+            $this->resetPage();
+            $this->resetValidation();
+        }
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSelectedPeriodId(): void
+    {
+        $this->authorizedAssignment();
+        $this->loadGradeInputs();
+        $this->resetValidation();
+    }
+
+    private function loadGradeInputs(): void
+    {
+        $assignment = $this->authorizedAssignment();
+        $cycle = $assignment->schoolGroup->academicCycle;
+
+        $this->gradeInputs = [];
+
+        if (
+            !ctype_digit($this->selectedPeriodId) ||
+            !GradingPeriod::query()
+                ->where('academic_cycle_id', $cycle->id)
+                ->whereKey((int) $this->selectedPeriodId)
+                ->exists()
+        ) {
+            $this->selectedPeriodId = '';
+            return;
+        }
+
+        // Solo se cargan calificaciones de esta materia.
+        $grades = StudentGrade::query()
+            ->where('teacher_assignment_id', $assignment->id)
+            ->where('grading_period_id', (int) $this->selectedPeriodId)
+            ->whereHas(
+                'enrollment',
+                fn($query) =>
+                    $query->where(
+                        'school_group_id',
+                        $assignment->school_group_id
+                    )->where(
+                            'academic_cycle_id',
+                            $cycle->id
+                        )
+            )
+            ->get(['student_enrollment_id', 'grade']);
+
+        foreach ($grades as $grade) {
+            $this->gradeInputs[
+                (string) $grade->student_enrollment_id
+            ] = number_format(
+                (float) $grade->grade,
+                (int) $cycle->gradingPolicy->decimal_places,
+                '.',
+                ''
+            );
+        }
+    }
+
+    public function saveGrades(): void
+    {
+        $assignment = $this->authorizedAssignment();
+        $cycle = $assignment->schoolGroup->academicCycle;
+
+        if ($cycle->status !== 'active') {
+            throw ValidationException::withMessages([
+                'gradeInputs' => 'El ciclo escolar no está activo.',
+            ]);
+        }
+
+        if (!$cycle->gradingPolicy) {
+            throw ValidationException::withMessages([
+                'gradeInputs' => 'No existen reglas de evaluación.',
+            ]);
+        }
+
+        if (
+            !ctype_digit($this->selectedPeriodId) ||
+            !GradingPeriod::query()
+                ->where('academic_cycle_id', $cycle->id)
+                ->whereKey((int) $this->selectedPeriodId)
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'selectedPeriodId' => 'Selecciona un periodo válido.',
+            ]);
+        }
+
+        if (!is_array($this->gradeInputs)) {
+            throw ValidationException::withMessages([
+                'gradeInputs' => 'Formato de notas no válido.',
+            ]);
+        }
+
+        $processed = app(StudentGradeService::class)
+            ->saveBatch(
+                $assignment->id,
+                (int) $this->selectedPeriodId,
+                $this->gradeInputs
+            );
+
+        // Volver a consultar las notas efectivamente guardadas.
+        $this->loadGradeInputs();
+        $this->resetValidation();
+
+        session()->flash(
+            'success',
+            "Se procesaron {$processed} calificaciones correctamente."
+        );
+    }
+
     public function render()
     {
-        // Se vuelve a comprobar en cada petición Livewire.
         $assignment = $this->authorizedAssignment();
 
         $group = $assignment->schoolGroup;
+        $cycle = $group->academicCycle;
+        $policy = $cycle->gradingPolicy;
+
+        $periods = $cycle->gradingPeriods()
+            ->orderBy('id')
+            ->get();
+
+        $period = $periods->firstWhere(
+            'id',
+            (int) $this->selectedPeriodId
+        );
 
         $term = trim($this->search);
 
-        $students = StudentEnrollment::query()
+        $baseQuery = StudentEnrollment::query()
             ->where('school_group_id', $group->id)
-            ->where('academic_cycle_id', $group->academic_cycle_id)
+            ->where('academic_cycle_id', $cycle->id)
             ->where('status', 'active')
-            ->whereHas('student', function ($query) use ($term, $group) {
-                $query
-                    ->where(
-                        'institution_id',
-                        $group->studyProgram->institution_id
-                    )
-                    ->where('status', 'active');
+            ->whereHas('student', function ($query) use ($cycle, $term) {
+                $query->where(
+                    'institution_id',
+                    $cycle->institution_id
+                )->where('status', 'active');
 
                 if ($term !== '') {
                     $query->where(function ($search) use ($term) {
@@ -115,30 +260,26 @@ class TeacherClassroom extends Component
                             );
                     });
                 }
-            })
+            });
+
+        $totalStudents = (clone $baseQuery)
+            ->whereHas('student')
+            ->count();
+
+        $students = $baseQuery
             ->with('student.user:id,name')
             ->orderBy('id')
-            ->paginate(15);
-
-        $totalStudents = StudentEnrollment::query()
-            ->where('school_group_id', $group->id)
-            ->where('academic_cycle_id', $group->academic_cycle_id)
-            ->where('status', 'active')
-            ->whereHas(
-                'student',
-                fn($query) =>
-                    $query->where(
-                        'institution_id',
-                        $group->studyProgram->institution_id
-                    )->where('status', 'active')
-            )
-            ->count();
+            ->paginate(25);
 
         return view(
             'livewire.academic.teachers.teacher-classroom',
             compact(
                 'assignment',
                 'group',
+                'cycle',
+                'policy',
+                'periods',
+                'period',
                 'students',
                 'totalStudents'
             )

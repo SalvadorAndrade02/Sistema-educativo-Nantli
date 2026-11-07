@@ -191,4 +191,64 @@ class StudentGradeService
             ]);
         });
     }
+
+
+    public function saveBatch(
+        int $assignmentId,
+        int $periodId,
+        array $grades
+    ): int {
+        if (count($grades) > 1000) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'gradeInputs' => 'Demasiadas calificaciones en una operación.',
+            ]);
+        }
+
+        $teacher = app(TeacherAccessService::class)->currentTeacher();
+
+        $assignment = \App\Models\TeacherAssignment::query()
+            ->whereKey($assignmentId)
+            ->where('teacher_id', $teacher->id)
+            ->whereHas(
+                'schoolGroup.academicCycle',
+                fn($query) =>
+                    $query->where('institution_id', $teacher->institution_id)
+            )
+            ->firstOrFail();
+
+        return \Illuminate\Support\Facades\DB::transaction(
+            function () use ($assignment, $periodId, $grades) {
+                $processed = 0;
+
+                foreach ($grades as $enrollmentId => $value) {
+                    if (
+                        !ctype_digit((string) $enrollmentId) ||
+                        !is_string($value)
+                    ) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'gradeInputs' => 'Se recibieron datos de calificación inválidos.',
+                        ]);
+                    }
+
+                    // Vacío significa "sin capturar", no cero.
+                    // No utilizamos este método para eliminar notas.
+                    if (trim($value) === '') {
+                        continue;
+                    }
+
+                    $this->save(
+                        $assignment->id,
+                        (int) $enrollmentId,
+                        $periodId,
+                        $value
+                    );
+
+                    $processed++;
+                }
+
+                return $processed;
+            }
+        );
+    }
+
 }

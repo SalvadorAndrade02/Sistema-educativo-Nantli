@@ -1,239 +1,268 @@
-<div class="space-y-7">
+<div class="space-y-6">
 
-    <header class="space-y-4">
-
-        <a href="{{ route('teacher.dashboard') }}"
-            class="inline-flex items-center gap-2 text-sm font-semibold text-sky-700 hover:underline">
-            ← Volver a mi panel
+    <header class="space-y-3">
+        <a href="{{ route('teacher.dashboard') }}#mis-asignaciones"
+            class="text-sm font-semibold text-sky-700 hover:underline">
+            ← Volver a mis materias
         </a>
 
-        <div>
-            <p class="text-sm font-semibold text-sky-700">
-                Mis clases
-            </p>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <p class="text-sm font-semibold text-sky-700">
+                    Mi espacio docente
+                </p>
 
-            <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-                {{ $assignment->subject->name }}
-            </h1>
+                <h1 class="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">
+                    {{ $assignment->subject->name }}
+                </h1>
 
-            <p class="mt-2 text-sm text-slate-500">
-                {{ $assignment->subject->code }}
-                · {{ $group->studyProgram->name }}
-            </p>
+                <p class="mt-2 text-sm text-slate-500">
+                    {{ $group->studyProgram->name }}
+                    · Grupo {{ $group->semester }}-{{ $group->code }}
+                    · {{ $cycle->code }}
+                </p>
+            </div>
+
+            <span class="rounded-full px-3 py-1 text-xs font-semibold
+                {{ $cycle->status === 'active'
+    ? 'bg-emerald-50 text-emerald-700'
+    : 'bg-amber-50 text-amber-700' }}">
+                {{ $cycle->status === 'active'
+    ? 'Ciclo activo'
+    : 'En preparación' }}
+            </span>
         </div>
     </header>
 
-    <section class="grid gap-4 sm:grid-cols-3">
-
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p class="text-sm font-semibold text-slate-500">
-                Grupo
-            </p>
-
-            <p class="mt-3 text-2xl font-bold">
-                {{ $group->semester }}-{{ $group->code }}
-            </p>
-
-            <p class="mt-1 text-xs text-slate-500">
-                {{ match ($group->shift) {
-    'morning' => 'Matutino',
-    'afternoon' => 'Vespertino',
-    'mixed' => 'Mixto',
-    default => 'Sin turno',
-} }}
-            </p>
-        </article>
-
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p class="text-sm font-semibold text-slate-500">
-                Estudiantes inscritos
-            </p>
-
-            <p class="mt-3 text-2xl font-bold">
-                {{ $totalStudents }}
-            </p>
-
-            <p class="mt-1 text-xs text-slate-500">
-                Inscripciones activas del grupo
-            </p>
-        </article>
-
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p class="text-sm font-semibold text-slate-500">
-                Ciclo escolar
-            </p>
-
-            <p class="mt-3 text-lg font-bold">
-                {{ $group->academicCycle->code }}
-            </p>
-
-            <p class="mt-1 text-xs text-slate-500">
-                {{ $group->academicCycle->status === 'draft'
-    ? 'En preparación'
-    : 'Activo' }}
-            </p>
-        </article>
-
-    </section>
-
-    @if ($group->academicCycle->status === 'draft')
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <p class="text-sm font-semibold text-amber-800">
-                Ciclo escolar en preparación
-            </p>
-
-            <p class="mt-1 text-sm text-amber-700">
-                Puedes consultar la lista de estudiantes,
-                pero todavía no se habilitan calificaciones
-                ni asistencia.
-            </p>
+    @if (session()->has('success'))
+        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+            {{ session('success') }}
         </div>
     @endif
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-
-        <div class="flex flex-wrap items-start justify-between gap-4">
-
-            <div>
-                <h2 class="text-xl font-bold text-slate-900">
-                    Lista de alumnos
-                </h2>
-
-                <p class="mt-2 text-sm text-slate-500">
-                    Estudiantes inscritos actualmente en este grupo.
-                </p>
-            </div>
-
-            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                {{ $totalStudents }} estudiantes
-            </span>
+    <section class="grid gap-3 sm:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5">
+            <p class="text-sm text-slate-500">
+                Estudiantes en esta consulta
+            </p>
+            <p class="mt-2 text-3xl font-bold">
+                {{ $totalStudents }}
+            </p>
         </div>
 
-        <div class="mt-6">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5">
+            <p class="text-sm text-slate-500">
+                Grupo asignado
+            </p>
+            <p class="mt-2 text-3xl font-bold">
+                {{ $group->semester }}-{{ $group->code }}
+            </p>
+        </div>
+    </section>
 
-            <label for="classroom-search" class="mb-2 block text-sm font-semibold">
-                Buscar alumno
-            </label>
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-            <input id="classroom-search" type="search" wire:model.live.debounce.350ms="search"
-                placeholder="Escribe nombre o matrícula..." class="w-full rounded-xl border border-slate-300 px-4 py-3">
+        <div class="border-b border-slate-200 px-4 pt-4 sm:px-6">
+            <div class="flex gap-2 overflow-x-auto" aria-label="Secciones del salón">
 
+                <button type="button" wire:click="switchTab('students')" class="whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition
+                    {{ $tab === 'students'
+    ? 'border-[#15213d] text-[#15213d]'
+    : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                    Alumnos
+                </button>
+
+                <button type="button" wire:click="switchTab('grades')" class="whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition
+                    {{ $tab === 'grades'
+    ? 'border-[#15213d] text-[#15213d]'
+    : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                    Calificaciones
+                </button>
+
+                <span class="whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm text-slate-400">
+                    Asistencia · Próximamente
+                </span>
+            </div>
         </div>
 
-        <div class="mt-6 overflow-hidden rounded-xl border border-slate-200">
+        <div class="space-y-5 p-4 sm:p-6">
 
-            <div
-                class="hidden grid-cols-[minmax(0,1fr)_180px_110px] gap-4 bg-slate-50 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:grid">
-                <span>Estudiante</span>
-                <span>Matrícula</span>
-                <span>Estado</span>
-            </div>
-
-            <div class="divide-y divide-slate-100">
-
-                @forelse ($students as $enrollment)
-
-                    <article wire:key="classroom-student-{{ $enrollment->id }}"
-                        class="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_180px_110px] sm:items-center sm:gap-4">
-
-                        <div class="min-w-0">
-                            <p class="font-semibold text-slate-900">
-                                {{ $enrollment->student->user->name }}
-                            </p>
-
-                            <p class="mt-1 text-xs text-slate-500 sm:hidden">
-                                Matrícula:
-                                {{ $enrollment->student->student_number }}
-                            </p>
-                        </div>
-
-                        <p class="hidden text-sm text-slate-600 sm:block">
-                            {{ $enrollment->student->student_number }}
-                        </p>
-
-                        <div>
-                            <span
-                                class="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                                Inscrito
-                            </span>
-                        </div>
-
-                    </article>
-
-                @empty
-
-                    <div class="p-10 text-center">
-
-                        <p class="font-semibold text-slate-800">
-                            No se encontraron estudiantes
-                        </p>
-
-                        <p class="mt-2 text-sm text-slate-500">
-                            @if (trim($search) !== '')
-                                Modifica el texto de búsqueda.
-                            @else
-                                Todavía no hay alumnos inscritos
-                                en este grupo.
-                            @endif
+            @if ($tab === 'grades')
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold">
+                            Captura de calificaciones
+                        </h2>
+                        <p class="mt-1 text-sm text-slate-500">
+                            Edita varias notas y guarda todos los cambios.
                         </p>
                     </div>
 
-                @endforelse
+                    @if ($policy)
+                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                            Escala:
+                            {{ $policy->minimum_grade }}
+                            –
+                            {{ $policy->maximum_grade }}
+                        </span>
+                    @endif
+                </div>
 
+                @if (!$policy)
+                    <div class="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+                        Este ciclo no tiene reglas de evaluación.
+                        Contacta a Control Escolar.
+                    </div>
+                @endif
+
+                <div>
+                    <label for="classroom-period" class="mb-2 block text-sm font-semibold">
+                        Periodo de evaluación
+                    </label>
+
+                    <select id="classroom-period" wire:model.change.live="selectedPeriodId"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 sm:max-w-sm">
+
+                        <option value="">Selecciona un periodo</option>
+
+                        @foreach ($periods as $availablePeriod)
+                            <option value="{{ $availablePeriod->id }}">
+                                {{ $availablePeriod->name }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    @error('selectedPeriodId')
+                        <p class="mt-2 text-sm text-red-600">
+                            {{ $message }}
+                        </p>
+                    @enderror
+                </div>
+
+                @if ($period && $policy)
+                    <div class="rounded-xl bg-slate-50 p-4">
+                        <p class="font-semibold text-slate-900">
+                            {{ $period->name }}
+                        </p>
+                        <p class="mt-1 text-sm text-slate-600">
+                            Ponderación:
+                            {{ $policy->period_weights[$period->id] ?? 0 }}%
+                            · Aprobatoria:
+                            {{ $policy->passing_grade }}
+                        </p>
+                    </div>
+                @endif
+            @else
+                <div>
+                    <h2 class="text-lg font-bold">
+                        Lista de alumnos
+                    </h2>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Estudiantes inscritos en este grupo.
+                    </p>
+                </div>
+            @endif
+
+            <div>
+                <label for="classroom-search" class="mb-2 block text-sm font-semibold">
+                    Buscar estudiante
+                </label>
+
+                <input id="classroom-search" type="search" wire:model.live.debounce.350ms="search"
+                    placeholder="Nombre o matrícula..." class="w-full rounded-xl border border-slate-300 px-4 py-3">
             </div>
-        </div>
 
-        <div class="mt-6">
-            {{ $students->links() }}
-        </div>
+            @if ($tab === 'grades' && (!$period || !$policy))
+                <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center">
+                    <p class="font-semibold text-slate-700">
+                        Selecciona un parcial con reglas de evaluación
+                    </p>
+                </div>
+            @else
 
+                @if ($tab === 'grades')
+                    <div class="rounded-xl border border-sky-100 bg-sky-50 p-4 text-sm text-sky-800">
+                        Las notas se guardan únicamente al pulsar
+                        «Guardar calificaciones». Los campos vacíos
+                        no reemplazan calificaciones existentes.
+                        Guarda antes de cambiar de parcial o salir.
+                    </div>
+                @endif
+
+                <div class="space-y-2">
+                    @forelse ($students as $enrollment)
+                        <article wire:key="classroom-{{ $tab }}-{{ $enrollment->id }}"
+                            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
+
+                            <div class="min-w-0 flex-1">
+                                <h3 class="font-semibold text-slate-900">
+                                    {{ $enrollment->student->user->name }}
+                                </h3>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    {{ $enrollment->student->student_number }}
+                                </p>
+                            </div>
+
+                            @if ($tab === 'students')
+                                <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                    Inscrito
+                                </span>
+                            @else
+                                <div class="w-full sm:w-28">
+                                    <label for="grade-{{ $enrollment->id }}"
+                                        class="mb-1 block text-xs text-slate-500 sm:text-right">
+                                        Calificación
+                                    </label>
+
+                                    <input id="grade-{{ $enrollment->id }}" type="text" inputmode="decimal" autocomplete="off"
+                                        wire:model="gradeInputs.{{ $enrollment->id }}" placeholder="Pendiente"
+                                        @disabled($cycle->status !== 'active')
+                                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-right font-semibold disabled:bg-slate-50">
+                                </div>
+                            @endif
+                        </article>
+                    @empty
+                        <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center">
+                            <p class="font-semibold">
+                                No hay estudiantes para mostrar.
+                            </p>
+                            <p class="mt-1 text-sm text-slate-500">
+                                Revisa la búsqueda o las inscripciones.
+                            </p>
+                        </div>
+                    @endforelse
+                </div>
+
+                <div class="pt-2">
+                    {{ $students->links() }}
+                </div>
+
+                @if ($tab === 'grades' && $cycle->status === 'active')
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5">
+                        <p class="text-sm text-slate-500">
+                            Revisa las notas antes de confirmar.
+                        </p>
+
+                        <button type="button" wire:click="saveGrades" wire:loading.attr="disabled" wire:target="saveGrades"
+                            class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
+
+                            Guardar calificaciones
+                        </button>
+                    </div>
+
+                    @error('gradeInputs')
+                        <p role="alert" class="text-sm text-red-600">
+                            {{ $message }}
+                        </p>
+                    @enderror
+                @elseif ($tab === 'grades')
+                    <p class="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+                        El ciclo debe estar activo para capturar notas.
+                    </p>
+                @endif
+
+            @endif
+        </div>
     </section>
-
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
-        <h2 class="text-lg font-bold text-slate-900">
-            Herramientas del salón
-        </h2>
-
-        <p class="mt-2 text-sm text-slate-500">
-            Las funciones académicas se habilitarán
-            progresivamente.
-        </p>
-
-        <div class="mt-5 grid gap-3 sm:grid-cols-2">
-
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p class="font-semibold text-slate-700">
-                    Asistencia
-                </p>
-
-                <p class="mt-2 text-sm text-slate-500">
-                    Próximamente
-                </p>
-            </div>
-
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-
-                <a href="{{ route('teacher.grades', [
-    'assignment' => $assignment->id
-]) }}" class="block rounded-xl border border-slate-200 bg-white p-4 transition hover:border-sky-300 hover:bg-sky-50">
-
-                    <p class="font-semibold text-slate-900">
-                        Calificaciones
-                    </p>
-
-                    <p class="mt-2 text-sm text-slate-500">
-                        Consultar y capturar notas por periodo.
-                    </p>
-
-                    <p class="mt-3 text-sm font-semibold text-sky-700">
-                        Abrir calificaciones
-                    </p>
-                </a>
-
-            </div>
-        </div>
-
-    </section>
-
 </div>
