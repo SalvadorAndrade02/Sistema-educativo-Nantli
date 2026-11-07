@@ -55,4 +55,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Student::class);
     }
+
+    public function guardianLinks()
+    {
+        return $this->hasMany(
+            StudentGuardian::class,
+            'guardian_user_id'
+        );
+    }
 }

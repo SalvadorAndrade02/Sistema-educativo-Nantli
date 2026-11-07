@@ -107,6 +107,10 @@ class LoginController extends Controller
             return redirect()->route('student.dashboard');
         }
 
+        if ($user->hasRole('tutor')) {
+            return redirect()->route('guardian.dashboard');
+        }
+
         // Los administradores conservan su panel habitual.
         return redirect()->route('dashboard');
 

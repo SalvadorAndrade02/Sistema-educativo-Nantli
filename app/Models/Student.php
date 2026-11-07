@@ -37,4 +37,12 @@ class Student extends Model
     {
         return $this->hasMany(StudentEnrollment::class);
     }
+
+    public function guardians()
+    {
+        return $this->hasMany(
+            StudentGuardian::class,
+            'student_id'
+        );
+    }
 }

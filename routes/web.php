@@ -24,6 +24,7 @@ use App\Livewire\Academic\AcademicCenter;
 use App\Livewire\Academic\Cycles\ManageAcademicCycles;
 use App\Livewire\Academic\Cycles\PrepareAcademicCycle;
 use App\Livewire\Students\StudentDashboard;
+use App\Livewire\Guardians\GuardianDashboard;
 
 Route::redirect('/', '/dashboard');
 
@@ -183,3 +184,7 @@ Route::post('/logout', [
     'destroy',
 ])->middleware('auth')->name('logout');
 
+Route::livewire(
+    '/guardian',
+    GuardianDashboard::class
+)->name('guardian.dashboard');
