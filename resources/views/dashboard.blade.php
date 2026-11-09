@@ -5,7 +5,7 @@
 
         <header>
             <p class="text-sm font-semibold text-sky-700">
-                Nantli Escolar
+                Nantli Education
             </p>
 
             <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">

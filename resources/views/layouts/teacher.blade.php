@@ -6,7 +6,7 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>{{ $title ?? 'Espacio docente' }} · Nantli Escolar</title>
+    <title>{{ $title ?? 'Espacio docente' }} · Nantli Education</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -19,7 +19,7 @@
         <aside class="bg-[#15213d] text-white lg:w-64 lg:shrink-0">
             <div class="border-b border-white/10 px-6 py-6">
                 <p class="text-xl font-bold tracking-tight">
-                    Nantli Escolar
+                    Nantli Education
                 </p>
 
                 <p class="mt-1 text-xs text-slate-300">

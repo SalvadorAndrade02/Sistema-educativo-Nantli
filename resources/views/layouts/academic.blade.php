@@ -6,7 +6,7 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>{{ $title ?? 'Panel académico' }} | Nantli Escolar</title>
+    <title>{{ $title ?? 'Panel académico' }} | Nantli Education</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -64,7 +64,7 @@
                     </div>
                     <div class="min-w-0">
                         <p class="truncate text-base font-bold">
-                            Nantli Escolar
+                            Nantli Education
                         </p>
                         <p class="mt-1 text-xs text-slate-300">
                             Gestión académica
@@ -201,7 +201,7 @@
             {{-- Pie del menú --}}
             <div class="border-t border-white/10 px-5 py-4">
                 <p class="text-xs font-semibold text-slate-200">
-                    Nantli Escolar
+                    Nantli Education
                 </p>
                 <p class="mt-1 text-xs text-slate-400">
                     Administración institucional

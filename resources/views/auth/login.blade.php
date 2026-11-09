@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Iniciar sesión | Nantli Escolar</title>
+    <title>Iniciar sesión | Nantli Education</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -22,7 +22,7 @@
                 </div>
 
                 <div>
-                    <p class="text-xl font-bold">Nantli Escolar</p>
+                    <p class="text-xl font-bold">Nantli Education</p>
                     <p class="text-sm text-slate-300">
                         Una solución de Nantli Soluciones
                     </p>
@@ -46,7 +46,7 @@
             </div>
 
             <p class="text-sm text-slate-400">
-                Nantli Escolar · Plataforma de gestión educativa
+                Nantli Education · Plataforma de gestión educativa
             </p>
         </section>
 
@@ -57,7 +57,7 @@
 
                 <div class="mb-10 lg:hidden">
                     <p class="text-2xl font-bold text-slate-900">
-                        Nantli Escolar
+                        Nantli Education
                     </p>
                     <p class="mt-1 text-sm text-slate-500">
                         Una solución de Nantli Soluciones

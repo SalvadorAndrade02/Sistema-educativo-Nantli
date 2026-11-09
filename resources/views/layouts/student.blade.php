@@ -1,97 +1,94 @@
+@props([
+    'title' => null,
+])
+
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
     <meta charset="UTF-8">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#15213d">
 
     <title>
-        {{ $title ?? 'Portal del alumno' }} | Nantli Escolar
+        {{ $title ?? 'Portal del Alumno' }} · Nantli Education
     </title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite([
+        'resources/css/app.css',
+        'resources/js/app.js'
+    ])
+
     @livewireStyles
 </head>
 
-<body class="min-h-screen bg-slate-50 text-slate-900">
+<body class="min-h-screen bg-[#f6f8fc] text-slate-900 antialiased">
 
-    <div class="min-h-screen">
+    <div class="flex min-h-screen flex-col">
 
-        <header class="bg-[#15213d] text-white">
+        <x-portals.navigation profile="student" />
 
-            <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+        <main id="contenido-academico" class="mx-auto w-full max-w-7xl flex-1 px-4 pb-12 pt-7 sm:px-6 sm:pt-10 lg:px-8">
 
-                <a href="{{ route('student.dashboard') }}" class="flex items-center gap-3">
+            <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
 
-                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 font-bold">
-                        N
-                    </span>
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-sky-700">
+                        Nantli Education
+                    </p>
 
-                    <span>
-                        <span class="block text-base font-bold">
-                            Nantli Escolar
-                        </span>
+                    <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-[#15213d] sm:text-3xl">
+                        Mi espacio académico
+                    </h1>
 
-                        <span class="block text-xs text-slate-300">
-                            Portal del alumno
-                        </span>
-                    </span>
-
-                </a>
-
-                <div class="flex flex-wrap items-center gap-3">
-
-                    <span class="hidden text-sm text-slate-200 sm:inline">
-                        {{ auth()->user()->name }}
-                    </span>
-
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-
-                        <button type="submit"
-                            class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">
-                            Cerrar sesión
-                        </button>
-                    </form>
-
+                    <p class="mt-2 text-sm leading-6 text-slate-500">
+                        Consulta tu información escolar
+                        y tus resultados publicados.
+                    </p>
                 </div>
 
-            </div>
+                <span
+                    class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 shadow-sm">
 
-        </header>
-
-        <nav class="border-b border-slate-200 bg-white">
-
-            <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-3 sm:px-6">
-
-                <a href="{{ route('student.dashboard') }}"
-                    class="whitespace-nowrap rounded-xl bg-[#15213d] px-4 py-2.5 text-sm font-semibold text-white">
-                    Mi inicio
-                </a>
-
-                <a href="{{ route('student.dashboard') }}#calificaciones"
-                    class="whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">
-                    Mis calificaciones
-                </a>
+                    <span class="size-2 rounded-full bg-sky-500"></span>
+                    Portal del Alumno
+                </span>
 
             </div>
 
-        </nav>
+            <div class="space-y-6">
 
-        <main class="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
-            {{ $slot }}
+                {{ $slot ?? '' }}
+
+                @yield('content')
+
+            </div>
+
         </main>
 
-        <footer class="border-t border-slate-200 bg-white py-5">
-            <p class="text-center text-xs text-slate-500">
-                Nantli Escolar · Plataforma de gestión académica
-            </p>
+        <footer class="border-t border-slate-200/80 bg-white">
+
+            <div
+                class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+
+                <p>
+                    © {{ date('Y') }} Nantli Education
+                </p>
+
+                <p>
+                    Información académica de acceso autorizado
+                </p>
+
+            </div>
+
         </footer>
 
     </div>
 
     @livewireScripts
+
 </body>
 
 </html>

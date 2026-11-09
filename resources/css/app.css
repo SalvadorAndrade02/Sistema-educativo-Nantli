@@ -12,3 +12,36 @@
         "Noto Color Emoji";
 }
 
+/* Nantli Education: navegación y experiencia académica */
+
+html {
+    scroll-behavior: smooth;
+}
+
+#contenido-academico {
+    scroll-margin-top: 6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+/* Evitar desbordes de elementos largos */
+#contenido-academico {
+    min-width: 0;
+}
+
+#contenido-academico table {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Mejor accesibilidad al navegar con teclado */
+#contenido-academico :focus-visible,
+header a:focus-visible,
+header button:focus-visible,
+header summary:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+}

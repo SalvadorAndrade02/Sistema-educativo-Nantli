@@ -1,82 +1,89 @@
+@props([
+    'title' => null,
+])
+
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
     <meta charset="UTF-8">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#15213d">
 
     <title>
-        {{ $title ?? 'Portal familiar' }} | Nantli Escolar
+        {{ $title ?? 'Portal Familiar' }} · Nantli Education
     </title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite([
+        'resources/css/app.css',
+        'resources/js/app.js'
+    ])
+
     @livewireStyles
 </head>
 
-<body class="min-h-screen bg-slate-50 text-slate-900">
+<body class="min-h-screen bg-[#f6f8fc] text-slate-900 antialiased">
 
-    <div class="min-h-screen">
+    <div class="flex min-h-screen flex-col">
 
-        <header class="bg-[#15213d] text-white">
+        <x-portals.navigation profile="guardian" />
 
-            <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+        <main id="contenido-academico" class="mx-auto w-full max-w-7xl flex-1 px-4 pb-12 pt-7 sm:px-6 sm:pt-10 lg:px-8">
 
-                <a href="{{ route('guardian.dashboard') }}" class="flex items-center gap-3">
+            <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
 
-                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 font-bold">
-                        N
-                    </span>
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-sky-700">
+                        Nantli Education
+                    </p>
 
-                    <div>
-                        <p class="font-bold">
-                            Nantli Escolar
-                        </p>
+                    <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-[#15213d] sm:text-3xl">
+                        Mi espacio familiar
+                    </h1>
 
-                        <p class="text-xs text-slate-300">
-                            Portal familiar
-                        </p>
-                    </div>
-
-                </a>
-
-                <div class="flex items-center gap-3">
-
-                    <span class="hidden text-sm text-slate-200 sm:inline">
-                        {{ auth()->user()->name }}
-                    </span>
-
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-
-                        <button type="submit"
-                            class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold transition hover:bg-white/10">
-                            Cerrar sesión
-                        </button>
-                    </form>
-
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+                        Acompaña el progreso escolar de tus hijos
+                        y consulta su información académica.
+                    </p>
                 </div>
 
-            </div>
+                <span
+                    class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 shadow-sm">
 
-        </header>
-
-        <nav class="border-b border-slate-200 bg-white">
-
-            <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-3 sm:px-6">
-
-                <a href="{{ route('guardian.dashboard') }}"
-                    class="whitespace-nowrap rounded-xl bg-[#15213d] px-4 py-2.5 text-sm font-semibold text-white">
-                    Mis hijos
-                </a>
+                    <span class="size-2 rounded-full bg-emerald-500"></span>
+                    Portal Familiar
+                </span>
 
             </div>
 
-        </nav>
+            <div class="space-y-6">
 
-        <main class="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
-            {{ $slot }}
+                {{ $slot ?? '' }}
+
+                @yield('content')
+
+            </div>
+
         </main>
+
+        <footer class="border-t border-slate-200/80 bg-white">
+
+            <div
+                class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+
+                <p>
+                    © {{ date('Y') }} Nantli Education
+                </p>
+
+                <p>
+                    Información académica de acceso autorizado
+                </p>
+
+            </div>
+
+        </footer>
 
     </div>
 
