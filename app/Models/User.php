@@ -63,4 +63,12 @@ class User extends Authenticatable
             'guardian_user_id'
         );
     }
+
+    public function institutionMemberships()
+    {
+        return $this->hasMany(
+            \App\Models\InstitutionMembership::class,
+            'user_id'
+        );
+    }
 }

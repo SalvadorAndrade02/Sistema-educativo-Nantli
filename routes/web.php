@@ -25,6 +25,8 @@ use App\Livewire\Academic\Cycles\ManageAcademicCycles;
 use App\Livewire\Academic\Cycles\PrepareAcademicCycle;
 use App\Livewire\Students\StudentDashboard;
 use App\Livewire\Guardians\GuardianDashboard;
+use App\Livewire\Academic\Guardians\ManageGuardians;
+use App\Livewire\Academic\Grades\PublishGrades;
 
 Route::redirect('/', '/dashboard');
 
@@ -40,7 +42,7 @@ Route::middleware('guest')->group(function () {
     ])->name('login.store');
 });
 
-
+//RUTAS ADMINISTRATIVAS
 Route::middleware([
     'auth',
     'institution.active',
@@ -155,8 +157,21 @@ Route::middleware([
         '/student',
         StudentDashboard::class
     )->name('student.dashboard');
+
+    Route::livewire(
+        '/academic/guardians',
+        ManageGuardians::class
+    )->name('academic.guardians.index');
+
+    Route::livewire(
+        '/academic/cycles/{cycle}/grades/publications',
+        PublishGrades::class
+    )
+        ->whereNumber('cycle')
+        ->name('academic.grades.publications');
 });
 
+//Rutas docente
 Route::middleware(['auth'])
     ->group(function () {
         Route::livewire(

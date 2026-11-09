@@ -230,6 +230,10 @@
                     {{ $cycle->status === 'draft' ? 'Continuar preparación' : 'Consultar preparación' }}
                 </a>
 
+                <a href="{{ route('academic.grades.publications', ['cycle' => $cycle->id,]) }}"
+                    class="inline-flex items-center justify-center rounded-xl border border-[#15213d] px-5 py-3 text-sm font-semibold text-[#15213d] transition hover:bg-slate-50">
+                    Publicación de calificaciones
+                </a>
             </div>
         </nav>
 

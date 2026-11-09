@@ -144,22 +144,15 @@
 
         @endif
 
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-
-            <h2 class="text-lg font-bold text-slate-900">
-                Calificaciones
-            </h2>
-
-            <p class="mt-2 text-sm text-slate-500">
-                Las calificaciones se mostrarán cuando
-                Control Escolar habilite su publicación oficial.
-            </p>
-
-            <span class="mt-4 inline-flex rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
-                Consulta próximamente
-            </span>
-
-        </section>
+        <x-academic.grades-overview :student-name="$link->student->user->name"
+            :cycle-name="$enrollment->academicCycle->name" :group-name="
+                $enrollment->schoolGroup->studyProgram->name
+                . ' · Grupo '
+                . $enrollment->schoolGroup->semester
+                . '-'
+                . $enrollment->schoolGroup->code
+            " :grade-rows="$gradeRows"
+            :periods="$periods" :policy="$gradingPolicy" :family-view="true" />
 
     @else
 

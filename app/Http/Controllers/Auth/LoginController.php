@@ -50,7 +50,8 @@ class LoginController extends Controller
 
         $user = Auth::user();
 
-        $membership = InstitutionMembership::query()
+
+        $memberships = InstitutionMembership::query()
             ->with('institution')
             ->where('user_id', $user->id)
             ->where('status', 'active')
@@ -58,15 +59,23 @@ class LoginController extends Controller
                 $query->where('status', 'active');
             })
             ->orderBy('id')
-            ->get()
-            ->first(function ($membership) use ($user) {
-                return Role::query()
-                    ->where('institution_id', $membership->institution_id)
-                    ->whereHas('users', function ($query) use ($user) {
-                        $query->where('users.id', $user->id);
-                    })
-                    ->exists();
-            });
+            ->get();
+
+        $membership = $memberships->first(function ($membership) use ($user) {
+
+            // Establecer el equipo de la institución candidata.
+            setPermissionsTeamId($membership->institution_id);
+
+            // Spatie conserva relaciones cargadas en memoria.
+            // Debemos limpiar el estado al cambiar de institución.
+            $user->unsetRelation('roles');
+            $user->unsetRelation('permissions');
+
+            // Comprobamos que el usuario tenga algún rol
+            // asignado en el contexto institucional actual.
+            return $user->roles()->exists();
+        });
+
 
         if (!$membership) {
             Auth::logout();

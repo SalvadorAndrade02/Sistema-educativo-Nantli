@@ -7,6 +7,7 @@ use App\Models\StudentGrade;
 use App\Models\TeacherAssignment;
 use App\Services\StudentAccessService;
 use Livewire\Component;
+use App\Models\GradePublication;
 
 class StudentDashboard extends Component
 {
@@ -88,9 +89,32 @@ class StudentDashboard extends Component
 
             $policy = $cycle->gradingPolicy;
 
-            $periods = $cycle->gradingPeriods()
+
+            $allPeriods = $cycle->gradingPeriods()
                 ->orderBy('position')
                 ->get();
+
+            $publishedPeriodIds = GradePublication::query()
+                ->where('institution_id', $student->institution_id)
+                ->whereIn(
+                    'grading_period_id',
+                    $allPeriods->pluck('id')
+                )
+                ->pluck('grading_period_id')
+                ->map(fn($id) => (int) $id)
+                ->all();
+
+            $periods = $allPeriods
+                ->filter(
+                    fn($period) =>
+                        in_array(
+                            (int) $period->id,
+                            $publishedPeriodIds,
+                            true
+                        )
+                )
+                ->values();
+
 
             $subjects = $group->studyPlan
                 ->planSubjects()
@@ -136,7 +160,7 @@ class StudentDashboard extends Component
 
             $weights = $policy?->period_weights ?? [];
 
-            $gradeRows = $subjects->map(function ($item) use ($assignments, $gradesByAssignment, $periods, $policy, $weights) {
+            $gradeRows = $subjects->map(function ($item) use ($assignments, $gradesByAssignment, $periods, $allPeriods, $policy, $weights) {
                 $assignment = $assignments->get(
                     $item->subject_id
                 );
@@ -149,8 +173,9 @@ class StudentDashboard extends Component
 
                 $gradesPerPeriod = [];
                 $complete = $policy !== null
-                    && $periods->isNotEmpty()
-                    && count($weights) === $periods->count();
+                    && $allPeriods->isNotEmpty()
+                    && $periods->count() === $allPeriods->count()
+                    && count($weights) === $allPeriods->count();
 
                 $weightedCents = 0;
 
