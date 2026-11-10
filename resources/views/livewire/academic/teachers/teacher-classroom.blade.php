@@ -65,17 +65,15 @@
         <div class="border-b border-slate-200 px-4 pt-4 sm:px-6">
             <div class="flex gap-2 overflow-x-auto" aria-label="Secciones del salón">
 
-                <button type="button" wire:click="switchTab('students')" class="whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition
-                    {{ $tab === 'students'
-    ? 'border-[#15213d] text-[#15213d]'
-    : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                <button type="button" wire:click="switchTab('students')"
+                    class="whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition
+                    {{ $tab === 'students' ? 'border-[#15213d] text-[#15213d]' : 'border-transparent text-slate-500 hover:text-slate-900' }}">
                     Alumnos
                 </button>
 
-                <button type="button" wire:click="switchTab('grades')" class="whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition
-                    {{ $tab === 'grades'
-    ? 'border-[#15213d] text-[#15213d]'
-    : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                <button type="button" wire:click="switchTab('grades')"
+                    class="whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition
+                    {{ $tab === 'grades' ? 'border-[#15213d] text-[#15213d]' : 'border-transparent text-slate-500 hover:text-slate-900' }}">
                     Calificaciones
                 </button>
 
@@ -120,7 +118,7 @@
                         Periodo de evaluación
                     </label>
 
-                    <select id="classroom-period" wire:model.change.live="selectedPeriodId"
+                    <select id="classroom-period" wire:model.change.live="selectedPeriodId @disabled(!$canCaptureGrades)"
                         class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 sm:max-w-sm">
 
                         <option value="">Selecciona un periodo</option>
@@ -168,7 +166,7 @@
                     Buscar estudiante
                 </label>
 
-                <input id="classroom-search" type="search" wire:model.live.debounce.350ms="search"
+                <input id="classroom-search" type="search" wire:model.live.debounce.350ms="search @disabled(!$canCaptureGrades)"
                     placeholder="Nombre o matrícula..." class="w-full rounded-xl border border-slate-300 px-4 py-3">
             </div>
 
@@ -216,7 +214,7 @@
                                     </label>
 
                                     <input id="grade-{{ $enrollment->id }}" type="text" inputmode="decimal" autocomplete="off"
-                                        wire:model="gradeInputs.{{ $enrollment->id }}" placeholder="Pendiente"
+                                        @disabled(!$canCaptureGrades) wire:model="gradeInputs.{{ $enrollment->id }}" placeholder="Pendiente "
                                         @disabled($cycle->status !== 'active')
                                         class="w-full rounded-xl border border-slate-300 px-3 py-2 text-right font-semibold disabled:bg-slate-50">
                                 </div>
@@ -234,6 +232,65 @@
                     @endforelse
                 </div>
 
+
+                @if ($isPeriodPublished)
+
+                    <div role="status" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+
+                        <div class="flex items-start gap-3">
+
+                            <div
+                                class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+
+                                <svg xmlns="http://www.w3.org/2000/svg" class="size-5" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+
+                                    <rect x="5" y="10" width="14" height="11" rx="2" />
+                                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+
+                                </svg>
+
+                            </div>
+
+                            <div>
+                                <h3 class="text-sm font-bold text-emerald-900">
+                                    Parcial publicado y bloqueado
+                                </h3>
+
+                                <p class="mt-2 text-sm leading-6 text-emerald-800">
+                                    Las calificaciones de este parcial
+                                    ya están disponibles para los alumnos
+                                    y sus tutores autorizados.
+
+                                    Puedes consultarlas, pero no modificarlas.
+                                    Para realizar una corrección, contacta
+                                    a Control Escolar.
+                                </p>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                @elseif ($canCaptureGrades)
+
+                    <div class="rounded-xl border border-sky-200 bg-sky-50 p-4">
+
+                        <p class="text-sm font-semibold text-sky-900">
+                            Parcial disponible para captura
+                        </p>
+
+                        <p class="mt-1 text-sm text-sky-800">
+                            Puedes registrar y actualizar las
+                            calificaciones antes de su publicación.
+                        </p>
+
+                    </div>
+
+                @endif
+
+
                 <div class="pt-2">
                     {{ $students->links() }}
                 </div>
@@ -245,8 +302,7 @@
                         </p>
 
                         <button type="button" wire:click="saveGrades" wire:loading.attr="disabled" wire:target="saveGrades"
-                            class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
-
+                            class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white disabled:opacity-50 @disabled(!$canCaptureGrades)">
                             Guardar calificaciones
                         </button>
                     </div>

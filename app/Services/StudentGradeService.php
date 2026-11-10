@@ -81,6 +81,17 @@ class StudentGradeService
                 ->where('academic_cycle_id', $cycle->id)
                 ->findOrFail($periodId);
 
+
+            // Una publicación cierra la captura del parcial.
+            // Esta validación permanece dentro de DB::transaction
+            // para proteger tanto save() como saveBatch().
+            app(GradePeriodLockService::class)->assertWritable(
+                (int) $teacher->institution_id,
+                (int) $cycle->id,
+                (int) $period->id
+            );
+
+
             $enrollment = StudentEnrollment::query()
                 ->whereKey($enrollmentId)
                 ->where('school_group_id', $group->id)

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
+use App\Services\GradePeriodLockService;
 
 class TeacherClassroom extends Component
 {
@@ -195,6 +196,23 @@ class TeacherClassroom extends Component
             ]);
         }
 
+
+        // Verificación anticipada para mostrar un mensaje claro.
+        // La protección definitiva continúa en StudentGradeService.
+        if (
+            app(GradePeriodLockService::class)->isPublished(
+                (int) $cycle->institution_id,
+                (int) $this->selectedPeriodId
+            )
+        ) {
+            throw ValidationException::withMessages([
+                'gradeInputs' =>
+                    'Este parcial ya fue publicado. '
+                    . 'No se pueden modificar sus calificaciones.',
+            ]);
+        }
+
+
         $processed = app(StudentGradeService::class)
             ->saveBatch(
                 $assignment->id,
@@ -228,6 +246,19 @@ class TeacherClassroom extends Component
             'id',
             (int) $this->selectedPeriodId
         );
+
+
+        $isPeriodPublished = $period !== null
+            && app(GradePeriodLockService::class)->isPublished(
+                (int) $cycle->institution_id,
+                (int) $period->id
+            );
+
+        $canCaptureGrades = $period !== null
+            && $cycle->status === 'active'
+            && $policy !== null
+            && !$isPeriodPublished;
+
 
         $term = trim($this->search);
 
@@ -271,6 +302,7 @@ class TeacherClassroom extends Component
             ->orderBy('id')
             ->paginate(25);
 
+
         return view(
             'livewire.academic.teachers.teacher-classroom',
             compact(
@@ -281,10 +313,13 @@ class TeacherClassroom extends Component
                 'periods',
                 'period',
                 'students',
-                'totalStudents'
+                'totalStudents',
+                'isPeriodPublished',
+                'canCaptureGrades'
             )
         )->layout('layouts.teacher', [
                     'title' => 'Mi salón',
                 ]);
+
     }
 }
