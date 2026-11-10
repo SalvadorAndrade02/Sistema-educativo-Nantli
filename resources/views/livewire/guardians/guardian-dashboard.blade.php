@@ -15,26 +15,95 @@
         </p>
     </header>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
 
-        <label for="guardian-student" class="mb-2 block text-sm font-semibold text-slate-700">
-            Seleccionar hijo
-        </label>
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
 
-        <select id="guardian-student" wire:model.change.live="selectedStudentId"
-            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 sm:max-w-xl">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
 
-            <option value="">Selecciona un estudiante</option>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
+                    Portal Familiar
+                </p>
 
-            @foreach ($links as $familyLink)
-                <option value="{{ $familyLink->student_id }}">
-                    {{ $familyLink->student->user->name }}
-                    · {{ $familyLink->student->student_number }}
-                </option>
-            @endforeach
+                <h2 class="mt-2 text-xl font-bold tracking-tight text-[#15213d] sm:text-2xl">
+                    Mis hijos
+                </h2>
 
-        </select>
+                <p class="mt-2 text-sm leading-6 text-slate-500">
+                    Selecciona un estudiante para consultar
+                    su expediente y sus calificaciones.
+                </p>
+            </div>
+
+            <span
+                class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
+
+                {{ $links->count() }}
+                {{ $links->count() === 1
+    ? 'estudiante vinculado'
+    : 'estudiantes vinculados' }}
+
+            </span>
+
+        </div>
+
+        @if ($links->isNotEmpty())
+
+            <div role="group" aria-label="Seleccionar estudiante" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+
+                @foreach ($links as $familyLink)
+
+                    @php
+                        $student = $familyLink->student;
+
+                        $isSelected =
+                            (int) $selectedStudentId ===
+                            (int) $familyLink->student_id;
+                    @endphp
+
+                    <button type="button" wire:key="guardian-student-card-{{ $familyLink->student_id }}"
+                        wire:click="$set('selectedStudentId', {{ (int) $familyLink->student_id }})" wire:loading.attr="disabled"
+                        wire:target="selectedStudentId" aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
+                        aria-label="Consultar expediente de {{ $student->user->name }}"
+                        class="block w-full rounded-2xl text-left outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#15213d] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70">
+
+                        <x-portals.student-card :name="$student->user->name" :group="null" :program="null"
+                            :selected="$isSelected" />
+
+                        <span class="sr-only">
+                            Matrícula: {{ $student->student_number }}
+                        </span>
+
+                    </button>
+
+                @endforeach
+
+            </div>
+
+            <p class="mt-5 text-xs leading-5 text-slate-500">
+                Solo se muestran estudiantes cuyo vínculo
+                familiar ha sido autorizado por Control Escolar.
+            </p>
+
+        @else
+
+            <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+
+                <p class="font-semibold text-slate-800">
+                    No tienes estudiantes vinculados
+                </p>
+
+                <p class="mt-2 text-sm text-slate-500">
+                    Solicita a Control Escolar que autorice
+                    tu relación familiar.
+                </p>
+
+            </div>
+
+        @endif
+
     </section>
+
 
     @if ($link)
 
@@ -142,32 +211,34 @@
 
             </section>
 
-        @endif
+            <x-academic.grades-overview :student-name="$link->student->user->name"
+                :cycle-name="$enrollment->academicCycle->name" :group-name="
+                                    $enrollment->schoolGroup->studyProgram->name
+                        . ' · Grupo '
+                        . $enrollment->schoolGroup->semester
+                        . '-'
+                        . $enrollment->schoolGroup->code
+                                " :grade-rows="$gradeRows"
+                :periods="$periods" :policy="$gradingPolicy" :family-view="true" />
 
-        <x-academic.grades-overview :student-name="$link->student->user->name"
-            :cycle-name="$enrollment->academicCycle->name" :group-name="
-                $enrollment->schoolGroup->studyProgram->name
-                . ' · Grupo '
-                . $enrollment->schoolGroup->semester
-                . '-'
-                . $enrollment->schoolGroup->code
-            " :grade-rows="$gradeRows"
-            :periods="$periods" :policy="$gradingPolicy" :family-view="true" />
+        @endif
 
     @else
 
-        <section class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        @if ($links->isNotEmpty())
+            <section class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
 
-            <h2 class="text-lg font-semibold text-slate-900">
-                No hay estudiantes vinculados
-            </h2>
+                <h2 class="text-lg font-semibold text-slate-900">
+                    Selecciona un estudiante
+                </h2>
 
-            <p class="mt-2 text-sm text-slate-500">
-                Solicita a Control Escolar que verifique
-                y autorice tu vínculo familiar.
-            </p>
+                <p class="mt-2 text-sm text-slate-500">
+                    Elige una tarjeta de la sección Mis hijos
+                    para consultar el expediente académico.
+                </p>
 
-        </section>
+            </section>
+        @endif
 
     @endif
 
