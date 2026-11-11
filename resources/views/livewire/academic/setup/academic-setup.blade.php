@@ -122,8 +122,8 @@
 
         <div class="rounded-xl border p-4
             {{ $step === 6
-            ? 'border-sky-300 bg-sky-50'
-            : 'border-slate-200 bg-white' }}">
+    ? 'border-sky-300 bg-sky-50'
+    : 'border-slate-200 bg-white' }}">
 
             <p class="text-xs font-semibold text-slate-500">
                 PASO 6
@@ -505,7 +505,7 @@
                     @for ($i = 1; $i <= $selectedProgram->total_semesters; $i++)
 
                             <button type="button" wire:key="semester-button-{{ $i }}" wire:click="selectSemester({{ $i }})" class="rounded-xl border p-4 text-left transition
-                                                                                                                                                                                                            {{ $selectedSemester === $i
+                                                                                                                                                                                                                        {{ $selectedSemester === $i
                         ? 'border-sky-500 bg-sky-50'
                         : 'border-slate-200 hover:bg-slate-50' }}">
 
@@ -894,6 +894,99 @@
                     </div>
                 </div>
 
+
+                @if ($selectedCycle->status === 'draft')
+                    <form wire:submit="updatePeriodsCount" class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+
+                            <div class="flex-1 space-y-3">
+                                <div>
+                                    <h3 class="text-base font-bold text-[#15213d]">
+                                        Cantidad de periodos de evaluación
+                                    </h3>
+
+                                    <p class="mt-1 text-sm leading-6 text-slate-500">
+                                        Define cuántos parciales tendrá este ciclo escolar.
+                                        Puedes modificar la cantidad durante su preparación,
+                                        sin perder los periodos registrados.
+                                    </p>
+                                </div>
+
+                                <div class="max-w-xs">
+                                    <label for="setup-periods-count" class="mb-2 block text-sm font-semibold text-slate-700">
+                                        Número de periodos
+                                    </label>
+
+                                    <select id="setup-periods-count" wire:model="newPeriodsCount" class="w-full rounded-xl border border-slate-300
+                                           bg-white px-4 py-3 text-sm
+                                           focus:border-[#15213d]
+                                           focus:outline-none focus:ring-2
+                                           focus:ring-[#15213d]/10">
+                                        <option value="">
+                                            Selecciona una cantidad
+                                        </option>
+
+                                        @for ($number = 1; $number <= 6; $number++)
+                                            <option value="{{ $number }}" @disabled(
+                                                $number < $gradingPeriods->count() ||
+                                                $number < (int) ($gradingPeriods->max('position') ?? 0)
+                                            )>
+                                                {{ $number }}
+                                                {{ $number === 1 ? 'periodo' : 'periodos' }}
+                                            </option>
+                                        @endfor
+                                    </select>
+
+                                    @error('newPeriodsCount')
+                                        <p class="mt-2 text-sm font-medium text-red-600">
+                                            {{ $message }}
+                                        </p>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="shrink-0">
+                                <button type="submit" wire:loading.attr="disabled" wire:target="updatePeriodsCount" class="w-full rounded-xl bg-[#15213d] px-5 py-3
+                                       text-sm font-semibold text-white
+                                       transition hover:bg-[#24375e]
+                                       disabled:cursor-not-allowed disabled:opacity-50
+                                       sm:w-auto">
+                                    Guardar cantidad
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 rounded-xl bg-slate-50 px-4 py-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-sm font-medium text-slate-600">
+                                    Configuración actual del ciclo
+                                </p>
+
+                                <span class="text-sm font-bold text-[#15213d]">
+                                    {{ $gradingPeriods->count() }}
+                                    de
+                                    {{ $maximumPeriods }}
+                                    periodos
+                                </span>
+                            </div>
+
+                            <div class="mt-3 flex gap-1.5">
+                                @for ($number = 1; $number <= $maximumPeriods; $number++)
+                                    <div class="h-2 flex-1 rounded-full
+                                            {{ $gradingPeriods->contains('position', $number)
+                                    ? 'bg-[#15213d]'
+                                    : 'bg-slate-200' }}"></div>
+                                @endfor
+                            </div>
+
+                            <p class="mt-2 text-xs text-slate-500">
+                                Los cambios se aplican únicamente al ciclo seleccionado.
+                            </p>
+                        </div>
+                    </form>
+                @endif
+
+
                 <div class="space-y-3">
                     <h3 class="text-lg font-bold">
                         Periodos de evaluación
@@ -1052,8 +1145,8 @@
                     )
                     <div
                         class="mt-6 flex flex-wrap items-center
-                                                                                                                    justify-between gap-4
-                                                                                                                    border-t border-slate-100 pt-6">
+                                                                                                                                justify-between gap-4
+                                                                                                                                border-t border-slate-100 pt-6">
 
                         <div>
                             <p class="text-sm font-semibold text-emerald-700">
@@ -1069,10 +1162,10 @@
                         <button type="button" wire:click="continueToGroups" wire:loading.attr="disabled"
                             wire:target="continueToGroups"
                             class="rounded-xl bg-[#15213d]
-                                                                                                                       px-6 py-3 text-sm font-semibold
-                                                                                                                       text-white transition
-                                                                                                                       hover:bg-[#24365e]
-                                                                                                                       disabled:opacity-50">
+                                                                                                                                   px-6 py-3 text-sm font-semibold
+                                                                                                                                   text-white transition
+                                                                                                                                   hover:bg-[#24365e]
+                                                                                                                                   disabled:opacity-50">
 
                             <span wire:loading.remove wire:target="continueToGroups">
                                 Continuar a grupos →
@@ -1280,7 +1373,7 @@
                             </div>
 
                             <span class="rounded-full px-3 py-1 text-xs font-semibold
-                                                                                                                                {{ $group->study_plan_id
+                                                                                                                                            {{ $group->study_plan_id
                         ? 'bg-emerald-50 text-emerald-700'
                         : 'bg-amber-50 text-amber-700' }}">
 

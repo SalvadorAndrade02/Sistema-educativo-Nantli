@@ -58,6 +58,7 @@ class AcademicSetup extends Component
     public string $assignmentSubjectId = '';
     public string $teacherSearch = '';
     public string $selectedTeacherId = '';
+    public string $newPeriodsCount = '';
 
     public function continueToTeacherAssignments(): void
     {
@@ -633,6 +634,7 @@ class AcademicSetup extends Component
     public function updatedSelectedCycleId(): void
     {
         $this->reset([
+            'newPeriodsCount',
             'periodName',
             'periodPosition',
             'periodStartsAt',
@@ -745,6 +747,122 @@ class AcademicSetup extends Component
         session()->flash(
             'success',
             'Ciclo escolar creado. Ahora registra sus periodos.'
+        );
+    }
+
+
+    public function updatePeriodsCount(): void
+    {
+        $institutionId = $this->institutionId();
+
+        abort_unless($this->step === 4, 403);
+
+        $plan = $this->selectedPlan();
+
+        abort_unless(
+            $plan && $plan->status === 'published',
+            403
+        );
+
+        $cycle = $this->selectedCycle();
+
+        abort_unless($cycle, 404);
+
+        $validated = $this->validate([
+            'newPeriodsCount' => [
+                'required',
+                'integer',
+                'between:1,6',
+            ],
+        ]);
+
+        $newCount = (int) $validated['newPeriodsCount'];
+
+        DB::transaction(function () use ($institutionId, $cycle, $newCount) {
+            $lockedCycle = AcademicCycle::query()
+                ->where('institution_id', $institutionId)
+                ->whereKey($cycle->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedCycle->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'newPeriodsCount' =>
+                        'Solo puedes modificar los periodos de un ciclo en preparación.',
+                ]);
+            }
+
+            $periods = $lockedCycle->gradingPeriods()
+                ->get(['id', 'position']);
+
+            $registeredCount = $periods->count();
+            $highestPosition = (int) ($periods->max('position') ?? 0);
+
+            if (
+                $newCount < $registeredCount ||
+                $newCount < $highestPosition
+            ) {
+                throw ValidationException::withMessages([
+                    'newPeriodsCount' =>
+                        'No puedes seleccionar una cantidad menor que los periodos registrados.',
+                ]);
+            }
+
+            $configuration = $lockedCycle->configuration ?? [];
+
+            $currentCount = (int) (
+                $configuration['periods_count'] ?? 0
+            );
+
+            if ($currentCount === $newCount) {
+                return;
+            }
+
+            // Evitar cambios sobre evaluaciones ya utilizadas.
+            $periodIds = $periods->pluck('id');
+
+            if ($periodIds->isNotEmpty()) {
+                $hasGrades = DB::table('student_grades')
+                    ->whereIn('grading_period_id', $periodIds)
+                    ->exists();
+
+                $hasPublications = DB::table('grade_publications')
+                    ->whereIn('grading_period_id', $periodIds)
+                    ->exists();
+
+                if ($hasGrades || $hasPublications) {
+                    throw ValidationException::withMessages([
+                        'newPeriodsCount' =>
+                            'El ciclo ya contiene calificaciones o publicaciones. No se puede cambiar su estructura.',
+                    ]);
+                }
+            }
+
+            // No dejar ponderaciones anteriores inconsistentes.
+            if ($lockedCycle->gradingPolicy()->exists()) {
+                throw ValidationException::withMessages([
+                    'newPeriodsCount' =>
+                        'El ciclo ya tiene reglas de evaluación. Revísalas antes de modificar la cantidad de periodos.',
+                ]);
+            }
+
+            $configuration['periods_count'] = $newCount;
+
+            $lockedCycle->update([
+                'configuration' => $configuration,
+            ]);
+        });
+
+        $this->reset([
+            'newPeriodsCount',
+            'periodPosition',
+        ]);
+
+        $this->resetValidation();
+
+        session()->flash(
+            'success',
+            'Cantidad de periodos actualizada correctamente.'
         );
     }
 
