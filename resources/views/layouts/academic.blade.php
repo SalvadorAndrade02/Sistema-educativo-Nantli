@@ -3,43 +3,38 @@
 
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <title>{{ $title ?? 'Panel académico' }} | Nantli Education</title>
-
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
     @livewireStyles
 </head>
 
 <body class="min-h-screen bg-[#f6f8fc] text-slate-900 antialiased">
-
     @php
-        $academicCenterActive = request()->routeIs(
-            'academic.center',
-            'academic.cycles.*',
-            'academic.setup',
-            'academic.grading.*'
-        );
+    $academicCenterActive = request()->routeIs(
+    'academic.center',
+    'academic.cycles.*',
+    'academic.setup',
+    'academic.grading.*'
+    );
 
-        $dashboardActive = request()->routeIs('dashboard');
+    $dashboardActive = request()->routeIs('dashboard');
 
-        $teachersActive = request()->routeIs(
-            'academic.teachers.*'
-        );
+    $teachersActive = request()->routeIs(
+    'academic.teachers.*'
+    );
 
-        $studentsActive = request()->routeIs(
-            'academic.students.*'
-        );
+    $studentsActive = request()->routeIs(
+    'academic.students.*'
+    );
 
-        $guardiansActive = request()->routeIs(
-            'academic.guardians.*'
-        );
+    $guardiansActive = request()->routeIs(
+    'academic.guardians.*'
+    );
 
-        $enrollmentsActive = request()->routeIs(
-            'academic.enrollments.*'
-        );
+    $enrollmentsActive = request()->routeIs(
+    'academic.enrollments.*'
+    );
     @endphp
 
     <div x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false" class="min-h-screen lg:flex">
@@ -89,11 +84,11 @@
                     <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">
                         General
                     </p>
-                    <a href="{{ route('dashboard') }}" @class([
-                        'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition',
-                        'bg-white/10 text-white' => $dashboardActive,
+                    <a href="{{ route('dashboard') }}"
+                        @class([ 'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition'
+                        , 'bg-white/10 text-white'=> $dashboardActive,
                         'text-slate-300 hover:bg-white/10 hover:text-white' => !$dashboardActive,
-                    ])>
+                        ])>
                         <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
                             aria-hidden="true">
@@ -108,93 +103,93 @@
 
                 {{-- Gestión académica --}}
                 @can('academic.configure')
-                    <div class="space-y-1">
-                        <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">
-                            Gestión académica
-                        </p>
+                <div class="space-y-1">
+                    <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">
+                        Gestión académica
+                    </p>
 
-                        {{-- Centro académico --}}
-                        <a href="{{ route('academic.center') }}" @class([
-                            'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition',
-                            'bg-white/10 font-semibold text-white' => $academicCenterActive,
-                            'text-slate-300 hover:bg-white/10 hover:text-white' => !$academicCenterActive,
+                    {{-- Centro académico --}}
+                    <a href="{{ route('academic.center') }}"
+                        @class([ 'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition'
+                        , 'bg-white/10 font-semibold text-white'=> $academicCenterActive,
+                        'text-slate-300 hover:bg-white/10 hover:text-white' => !$academicCenterActive,
                         ])>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                aria-hidden="true">
-                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
-                                <path d="M8 7h8M8 11h8" />
-                            </svg>
-                            <span>Centro académico</span>
-                        </a>
-                        {{-- Docentes --}}
-                        <a href="{{ route('academic.teachers.index') }}" @class([
-                            'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition',
-                            'bg-white/10 font-semibold text-white' => $teachersActive,
-                            'text-slate-300 hover:bg-white/10 hover:text-white' => !$teachersActive,
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                            <path d="M8 7h8M8 11h8" />
+                        </svg>
+                        <span>Centro académico</span>
+                    </a>
+                    {{-- Docentes --}}
+                    <a href="{{ route('academic.teachers.index') }}"
+                        @class([ 'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition'
+                        , 'bg-white/10 font-semibold text-white'=> $teachersActive,
+                        'text-slate-300 hover:bg-white/10 hover:text-white' => !$teachersActive,
                         ])>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                aria-hidden="true">
-                                <path d="m22 10-10-5L2 10l10 5 10-5Z" />
-                                <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                                <path d="M22 10v6" />
-                            </svg>
-                            <span>Docentes</span>
-                        </a>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="m22 10-10-5L2 10l10 5 10-5Z" />
+                            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                            <path d="M22 10v6" />
+                        </svg>
+                        <span>Docentes</span>
+                    </a>
 
-                        {{-- Estudiantes --}}
-                        <a href="{{ route('academic.students.index') }}" @class([
-                            'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition',
-                            'bg-white/10 font-semibold text-white' => $studentsActive,
-                            'text-slate-300 hover:bg-white/10 hover:text-white' => !$studentsActive,
+                    {{-- Estudiantes --}}
+                    <a href="{{ route('academic.students.index') }}"
+                        @class([ 'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition'
+                        , 'bg-white/10 font-semibold text-white'=> $studentsActive,
+                        'text-slate-300 hover:bg-white/10 hover:text-white' => !$studentsActive,
                         ])>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                aria-hidden="true">
-                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                                <circle cx="9" cy="7" r="4" />
-                                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                            </svg>
-                            <span>Estudiantes</span>
-                        </a>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                        <span>Estudiantes</span>
+                    </a>
 
-                        {{-- Padres y tutores --}}
-                        <a href="{{ route('academic.guardians.index') }}" @class([
-                            'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition',
-                            'bg-white/10 font-semibold text-white' => $guardiansActive,
-                            'text-slate-300 hover:bg-white/10 hover:text-white' => !$guardiansActive,
+                    {{-- Padres y tutores --}}
+                    <a href="{{ route('academic.guardians.index') }}"
+                        @class([ 'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition'
+                        , 'bg-white/10 font-semibold text-white'=> $guardiansActive,
+                        'text-slate-300 hover:bg-white/10 hover:text-white' => !$guardiansActive,
                         ])>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                aria-hidden="true">
-                                <circle cx="9" cy="7" r="3" />
-                                <path d="M3 20v-2a6 6 0 0 1 12 0v2" />
-                                <path d="M17 8h4" />
-                                <path d="M19 6v4" />
-                                <path d="M16 14a4 4 0 0 1 5 4v2" />
-                            </svg>
-                            <span>Padres y tutores</span>
-                        </a>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <circle cx="9" cy="7" r="3" />
+                            <path d="M3 20v-2a6 6 0 0 1 12 0v2" />
+                            <path d="M17 8h4" />
+                            <path d="M19 6v4" />
+                            <path d="M16 14a4 4 0 0 1 5 4v2" />
+                        </svg>
+                        <span>Padres y tutores</span>
+                    </a>
 
-                        {{-- Inscripciones --}}
-                        <a href="{{ route('academic.enrollments.index') }}" @class([
-                            'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition',
-                            'bg-white/10 font-semibold text-white' => $enrollmentsActive,
-                            'text-slate-300 hover:bg-white/10 hover:text-white' => !$enrollmentsActive,
+                    {{-- Inscripciones --}}
+                    <a href="{{ route('academic.enrollments.index') }}"
+                        @class([ 'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition'
+                        , 'bg-white/10 font-semibold text-white'=> $enrollmentsActive,
+                        'text-slate-300 hover:bg-white/10 hover:text-white' => !$enrollmentsActive,
                         ])>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                aria-hidden="true">
-                                <rect x="4" y="3" width="16" height="18" rx="2" />
-                                <path d="M8 7h8M8 11h8M8 15h4" />
-                                <path d="m14 15 2 2 4-4" />
-                            </svg>
-                            <span>Inscripciones</span>
-                        </a>
-                    </div>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <rect x="4" y="3" width="16" height="18" rx="2" />
+                            <path d="M8 7h8M8 11h8M8 15h4" />
+                            <path d="m14 15 2 2 4-4" />
+                        </svg>
+                        <span>Inscripciones</span>
+                    </a>
+                </div>
                 @endcan
             </nav>
 
@@ -229,7 +224,9 @@
                                 Institución activa
                             </p>
                             <p class="truncate font-semibold text-slate-900">
-                                {{request()->attributes->get('institution')?->name ?? auth()->user()?->institutions()->where('institutions.id', session('institution_id'))->first()?->name ?? 'Institución'}}
+                                {{request()->attributes->get('institution')?->name ??
+                                auth()->user()?->institutions()->where('institutions.id',
+                                session('institution_id'))->first()?->name ?? 'Institución'}}
                             </p>
                         </div>
                     </div>

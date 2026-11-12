@@ -15,11 +15,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Los administradores Nantli se crean mediante
+        // un procedimiento seguro y controlado.
+        //
+        // Las instituciones y sus administradores
+        // se registran desde la consola de Nantli Soluciones.
     }
 }

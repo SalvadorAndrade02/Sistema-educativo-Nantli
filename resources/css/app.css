@@ -45,3 +45,58 @@ header summary:focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: 3px;
 }
+/* Nantli Education: menú lateral */
+.nantli-sidebar-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.nantli-sidebar-scroll::-webkit-scrollbar {
+    display: none;
+}
+/* Nantli Education: campos de contraseña */
+
+.nantli-password-field {
+    position: relative;
+    width: 100%;
+}
+
+.nantli-password-field > input {
+    padding-right: 3.25rem !important;
+}
+
+.nantli-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.55rem;
+    transform: translateY(-50%);
+    display: flex;
+    width: 2.25rem;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+}
+
+.nantli-password-toggle:hover {
+    background: #edf1f7;
+    color: #15213d;
+}
+
+.nantli-password-toggle:focus-visible {
+    outline: 2px solid #15213d;
+    outline-offset: 2px;
+}
+
+.nantli-password-toggle svg {
+    width: 19px;
+    height: 19px;
+    pointer-events: none;
+}

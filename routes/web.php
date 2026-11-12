@@ -27,6 +27,154 @@ use App\Livewire\Students\StudentDashboard;
 use App\Livewire\Guardians\GuardianDashboard;
 use App\Livewire\Academic\Guardians\ManageGuardians;
 use App\Livewire\Academic\Grades\PublishGrades;
+use App\Http\Controllers\Nantli\Auth\PlatformLoginController;
+use App\Http\Controllers\Nantli\PlatformDashboardController;
+use App\Http\Middleware\EnsurePlatformAdmin;
+use App\Http\Controllers\Nantli\InstitutionController;
+use App\Http\Controllers\Nantli\InstitutionStatusController;
+use App\Http\Controllers\Nantli\PlatformUserController;
+use App\Http\Controllers\Nantli\Auth\PlatformPasswordController;
+use App\Http\Controllers\Nantli\PlatformAuditController;
+
+
+// ==========================================
+// NANTLI SOLUCIONES - CONSOLA CENTRAL
+// ==========================================
+
+Route::prefix('nantli')
+    ->name('nantli.')
+    ->group(function () {
+
+        Route::get(
+            '/login',
+            [PlatformLoginController::class, 'show']
+        )->name('login');
+
+        Route::post(
+            '/login',
+            [PlatformLoginController::class, 'store']
+        )->name('login.store');
+
+        Route::middleware([
+            'auth',
+            EnsurePlatformAdmin::class,
+        ])->group(function () {
+
+            Route::get(
+                '/dashboard',
+                PlatformDashboardController::class
+            )->name('dashboard');
+
+            Route::post(
+                '/logout',
+                [PlatformLoginController::class, 'destroy']
+            )->name('logout');
+
+            Route::get(
+                '/institutions',
+                [InstitutionController::class, 'index']
+            )->name('institutions.index');
+
+            Route::get(
+                '/institutions/create',
+                [InstitutionController::class, 'create']
+            )->name('institutions.create');
+
+            Route::post(
+                '/institutions',
+                [InstitutionController::class, 'store']
+            )->name('institutions.store');
+
+            Route::get(
+                '/institutions/{institution}',
+                [InstitutionController::class, 'show']
+            )->whereNumber('institution')->name('institutions.show');
+
+            Route::get(
+                '/institutions/{institution}/edit',
+                [InstitutionController::class, 'edit']
+            )->whereNumber('institution')->name('institutions.edit');
+
+            Route::patch(
+                '/institutions/{institution}',
+                [InstitutionController::class, 'update']
+            )->whereNumber('institution')->name('institutions.update');
+
+            Route::patch(
+                '/institutions/{institution}/suspend',
+                [InstitutionStatusController::class, 'suspend']
+            )->whereNumber('institution')
+                ->name('institutions.suspend');
+
+            Route::patch(
+                '/institutions/{institution}/reactivate',
+                [InstitutionStatusController::class, 'reactivate']
+            )->whereNumber('institution')
+                ->name('institutions.reactivate');
+
+            Route::patch(
+                '/institutions/{institution}/archive',
+                [InstitutionStatusController::class, 'archive']
+            )->whereNumber('institution')
+                ->name('institutions.archive');
+
+            // Equipo interno de Nantli Soluciones
+            Route::get(
+                '/users',
+                [PlatformUserController::class, 'index']
+            )->name('users.index');
+
+            Route::get(
+                '/users/create',
+                [PlatformUserController::class, 'create']
+            )->name('users.create');
+
+            Route::post(
+                '/users',
+                [PlatformUserController::class, 'store']
+            )->name('users.store');
+
+            Route::get(
+                '/users/{member}/edit',
+                [PlatformUserController::class, 'edit']
+            )->whereNumber('member')
+                ->name('users.edit');
+
+            Route::patch(
+                '/users/{member}',
+                [PlatformUserController::class, 'update']
+            )->whereNumber('member')
+                ->name('users.update');
+
+            Route::patch(
+                '/users/{member}/suspend',
+                [PlatformUserController::class, 'suspend']
+            )->whereNumber('member')
+                ->name('users.suspend');
+
+            Route::patch(
+                '/users/{member}/reactivate',
+                [PlatformUserController::class, 'reactivate']
+            )->whereNumber('member')
+                ->name('users.reactivate');
+
+            Route::get(
+                '/password/change',
+                [PlatformPasswordController::class, 'edit']
+            )->name('password.edit');
+
+            Route::post(
+                '/password/change',
+                [PlatformPasswordController::class, 'update']
+            )->name('password.update');
+
+            Route::get(
+                '/audit',
+                [PlatformAuditController::class, 'index']
+            )->name('audit.index');
+        });
+    });
+
 
 Route::redirect('/', '/dashboard');
 

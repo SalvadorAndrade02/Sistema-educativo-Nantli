@@ -8,16 +8,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Institution extends Model
 {
+
     protected $fillable = [
         'name',
         'slug',
         'code',
+        'cct',
+        'education_level',
+        'logo_path',
         'email',
         'phone',
         'status',
         'timezone',
         'settings',
     ];
+
 
     protected function casts(): array
     {

@@ -10,6 +10,7 @@ class InstitutionMembership extends Model
     protected $fillable = [
         'institution_id',
         'user_id',
+        'username',
         'status',
         'joined_at',
     ];
