@@ -4,21 +4,6 @@
 @section('header', 'Instituciones')
 
 @section('content')
-
-    @if (session('success'))
-        <div role="status" class="mb-6 flex items-start gap-3 rounded-2xl
-                                                                               border border-emerald-200 bg-emerald-50
-                                                                               px-5 py-4 text-sm text-emerald-800">
-            <svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
-                aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6" />
-            </svg>
-
-            <span class="font-semibold">
-                {{ session('success') }}
-            </span>
-        </div>
-    @endif
     @php
         $platformAdmin = request()->attributes->get('platform_admin');
 

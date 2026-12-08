@@ -1,9 +1,9 @@
 <div class="space-y-7">
 
     <header class="space-y-4">
-        <a href="{{ route('teacher.classroom', [
+        <a href="{{ route('institution.teacher.classroom', [
     'assignment' => $assignment->id
-]) }}" class="text-sm font-semibold text-sky-700 hover:underline">
+]) }}" class="text-sm font-semibold text-[#145c55] hover:underline">
 
             ← Volver a mi salón
         </a>
@@ -24,12 +24,6 @@
             </p>
         </div>
     </header>
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
 
     @if (!$policy)
         <div class="rounded-xl border border-amber-200 bg-amber-50 p-5">
@@ -107,6 +101,21 @@
 
                 <input id="gradebook-search" type="search" wire:model.live.debounce.350ms="search"
                     placeholder="Nombre o matrícula..." class="w-full rounded-xl border border-slate-300 px-4 py-3">
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+
+                    <p class="text-xs text-slate-500">
+                        Mostrando
+                        <span class="font-semibold text-slate-800">
+                            {{ $students->count() }}
+                        </span>
+                        {{ $students->count() === 1 ? 'estudiante' : 'estudiantes' }}
+                    </p>
+
+                    <p class="text-xs text-slate-500">
+                        Ordenados alfabéticamente
+                    </p>
+
+                </div>
             </div>
         </div>
 
@@ -137,7 +146,7 @@
 
                             <div class="min-w-0">
                                 <h3 class="font-semibold text-slate-900">
-                                    {{ $enrollment->student->user->name }}
+                                    {{ $enrollment->student->full_name }}
                                 </h3>
 
                                 <p class="mt-1 text-xs text-slate-500">
@@ -221,10 +230,6 @@
                     </div>
                 @endforelse
 
-            </div>
-
-            <div class="mt-6">
-                {{ $students->links() }}
             </div>
 
         @else

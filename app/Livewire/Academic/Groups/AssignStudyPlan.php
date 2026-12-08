@@ -8,17 +8,33 @@ use App\Services\InstitutionAccessService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use App\Models\Institution;
 
 class AssignStudyPlan extends Component
 {
     public string $groupId = '';
     public string $planId = '';
 
+
     private function institutionId(): int
     {
-        return app(InstitutionAccessService::class)
-            ->authorize('academic.configure');
+        $institutionId = app(
+            InstitutionAccessService::class
+        )->authorize('academic.configure');
+
+        $institution = Institution::query()
+            ->whereKey($institutionId)
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        abort_unless(
+            $institution->education_level === 'university',
+            403
+        );
+
+        return $institutionId;
     }
+
 
     public function updatedGroupId(): void
     {
@@ -137,7 +153,7 @@ class AssignStudyPlan extends Component
         );
 
         $this->redirectRoute(
-            'academic.groups.study-plans',
+            'institution.academic.groups.study-plans',
             navigate: false
         );
     }
@@ -211,8 +227,9 @@ class AssignStudyPlan extends Component
                 'availablePlans',
                 'assignments'
             )
-        )->layout('layouts.academic', [
+        )->layout('institution.layouts.app', [
                     'title' => 'Asignación de planes',
                 ]);
+
     }
 }

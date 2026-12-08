@@ -1,243 +1,246 @@
-<div class="space-y-7">
+<div class="mx-auto max-w-6xl space-y-7">
 
     {{-- Encabezado --}}
-    <header>
-        <p class="text-sm font-semibold text-sky-700">
-            Panel docente
+    <header class="space-y-2">
+        <p class="text-sm font-semibold text-[#145c55]">
+            Nantli Education · Espacio docente
         </p>
 
-        <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-            Bienvenido, {{ $teacher->user->name }}
+        <h1 class="text-3xl font-bold tracking-tight text-slate-900">
+            Mis clases
         </h1>
 
-        <p class="mt-2 text-sm text-slate-500">
-            Consulta tus materias, grupos y actividades académicas
-            desde un solo lugar.
+        <p class="text-sm text-slate-500">
+            Consulta tus grupos, materias y estudiantes asignados.
         </p>
     </header>
 
-    {{-- Resumen de asignaciones --}}
-    <section class="grid gap-4 sm:grid-cols-2">
+    {{-- Resumen --}}
+    <div class="grid gap-4 sm:grid-cols-2">
 
-        {{-- Total de grupos --}}
-        <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-
-            <div class="flex items-center justify-between gap-3">
-                <p class="text-sm font-semibold text-slate-600">
-                    Mis grupos
-                </p>
-
-                <span class="rounded-lg bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700">
-                    Grupos
-                </span>
-            </div>
-
-            <p class="mt-5 text-4xl font-bold text-slate-900">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">
+                Grupos asignados
+            </p>
+            <p class="mt-2 text-3xl font-bold text-[#145c55]">
                 {{ $totalGroups }}
             </p>
+        </div>
 
-            <p class="mt-2 text-sm text-slate-500">
-                {{ $totalGroups === 0
-    ? 'Todavía no tienes grupos asignados.'
-    : 'Grupos académicos a tu cargo.' }}
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">
+                Materias diferentes
             </p>
-
-        </article>
-
-        {{-- Total de materias --}}
-        <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-
-            <div class="flex items-center justify-between gap-3">
-                <p class="text-sm font-semibold text-slate-600">
-                    Mis materias
-                </p>
-
-                <span class="rounded-lg bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700">
-                    Materias
-                </span>
-            </div>
-
-            <p class="mt-5 text-4xl font-bold text-slate-900">
+            <p class="mt-2 text-3xl font-bold text-[#145c55]">
                 {{ $totalSubjects }}
             </p>
-
-            <p class="mt-2 text-sm text-slate-500">
-                {{ $totalSubjects === 0
-    ? 'Todavía no tienes materias asignadas.'
-    : 'Materias que tienes asignadas.' }}
-            </p>
-
-        </article>
-
-    </section>
-
-    {{-- Materias asignadas --}}
-    <section id="mis-asignaciones"
-        class="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-
-        <div class="mb-6">
-            <h2 class="text-xl font-bold text-slate-900">
-                Mis asignaciones académicas
-            </h2>
-
-            <p class="mt-2 text-sm text-slate-500">
-                Accede a tus grupos, consulta alumnos
-                y captura calificaciones por periodo.
-            </p>
         </div>
+    </div>
 
-        <div class="grid gap-4 lg:grid-cols-2">
+    {{-- Controles --}}
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
 
-            @forelse ($assignments as $assignment)
+        <div class="grid gap-5 md:grid-cols-2">
 
-                        <article wire:key="my-assignment-{{ $assignment->id }}"
-                            class="flex h-full flex-col rounded-xl border border-slate-200 p-5 transition hover:border-slate-300 hover:shadow-sm">
+            <div>
+                <label for="teacher-cycle" class="mb-2 block text-sm font-semibold text-slate-800">
+                    Ciclo escolar
+                </label>
 
-                            {{-- Datos de la asignación --}}
-                            <div class="flex flex-wrap items-start justify-between gap-3">
+                <select id="teacher-cycle" wire:model.change="selectedCycleId" class="w-full rounded-xl border border-slate-300 bg-white
+                           px-4 py-3 text-sm focus:border-[#145c55]">
+                    <option value="">Todos mis ciclos</option>
 
-                                <div class="min-w-0 flex-1">
+                    @foreach ($cycles as $cycle)
+                        <option value="{{ $cycle->id }}">
+                            {{ $cycle->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-sky-700">
-                                        {{ $assignment->schoolGroup->studyProgram->name }}
-                                    </p>
+            <div>
+                <p class="mb-2 text-sm font-semibold text-slate-800">
+                    Organizar clases
+                </p>
 
-                                    <h3 class="mt-3 text-lg font-bold text-slate-900">
-                                        {{ $assignment->subject->name }}
-                                    </h3>
+                <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
 
-                                    <p class="mt-1 text-sm text-slate-500">
-                                        {{ $assignment->subject->code }}
-                                    </p>
+                    <button type="button" wire:click="$set('viewMode', 'groups')" @class([
+                        'min-h-10 rounded-lg px-3 py-2 text-sm font-semibold transition',
+                        'bg-white text-[#145c55] shadow-sm' => $viewMode === 'groups',
+                        'text-slate-600 hover:text-slate-900' => $viewMode !== 'groups',
+                    ])>
+                        Por grupo
+                    </button>
 
-                                </div>
-
-                                <span class="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                                    Asignado
-                                </span>
-
-                            </div>
-
-                            {{-- Información del grupo --}}
-                            <div class="mt-5 rounded-xl bg-slate-50 p-4">
-
-                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                    Grupo
-                                </p>
-
-                                <p class="mt-1 font-bold text-slate-900">
-                                    {{ $assignment->schoolGroup->semester }}-{{ $assignment->schoolGroup->code }}
-                                </p>
-
-                                <p class="mt-2 text-xs text-slate-500">
-                                    {{ $assignment->schoolGroup->academicCycle->name }}
-                                </p>
-
-                            </div>
-
-                            {{-- Acciones --}}
-                            <div class="mt-auto grid gap-2 border-t border-slate-100 pt-5 sm:grid-cols-2">
-
-                                {{-- Abrir salón en pestaña de alumnos --}}
-                                <a href="{{ route('teacher.classroom', [
-                    'assignment' => $assignment->id,
-                ]) }}"
-                                    class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#15213d] px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#24365e]">
-
-                                    Ver mi salón
-                                </a>
-
-                                {{-- Abrir directamente calificaciones --}}
-                                <a href="{{ route('teacher.classroom', [
-                    'assignment' => $assignment->id,
-                ]) }}?tab=grades"
-                                    class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#15213d] px-4 py-3 text-center text-sm font-semibold text-[#15213d] transition hover:bg-slate-50">
-
-                                    Calificaciones
-                                </a>
-
-                            </div>
-
-                        </article>
-
-            @empty
-
-                <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center lg:col-span-2">
-
-                    <p class="font-semibold text-slate-800">
-                        Todavía no tienes materias asignadas
-                    </p>
-
-                    <p class="mt-2 text-sm text-slate-500">
-                        Cuando Control Escolar te asigne una materia
-                        y un grupo, aparecerán en esta sección.
-                    </p>
-
+                    <button type="button" wire:click="$set('viewMode', 'subjects')" @class([
+                        'min-h-10 rounded-lg px-3 py-2 text-sm font-semibold transition',
+                        'bg-white text-[#145c55] shadow-sm' => $viewMode === 'subjects',
+                        'text-slate-600 hover:text-slate-900' => $viewMode !== 'subjects',
+                    ])>
+                        Por materia
+                    </button>
                 </div>
-
-            @endforelse
-
+            </div>
         </div>
-
     </section>
 
-    {{-- Información del docente --}}
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+    {{-- Clases --}}
+    @if ($filteredAssignments->isEmpty())
 
-        <div>
-            <h2 class="text-lg font-bold text-slate-900">
-                Mi información
+        <div class="rounded-2xl border border-dashed border-slate-300
+                        bg-white p-10 text-center">
+            <h2 class="font-bold text-slate-900">
+                No hay clases para mostrar
             </h2>
 
             <p class="mt-2 text-sm text-slate-500">
-                Datos de tu expediente institucional.
+                Revisa el ciclo seleccionado o consulta con Control Escolar
+                si todavía no tienes materias asignadas.
             </p>
         </div>
 
-        <dl class="mt-6 grid gap-6 sm:grid-cols-2">
+    @elseif ($viewMode === 'groups')
 
-            <div>
-                <dt class="text-xs font-semibold text-slate-500">
-                    Clave de empleado
-                </dt>
+        <section class="space-y-5">
 
-                <dd class="mt-2 font-medium text-slate-900">
-                    {{ $teacher->employee_code }}
-                </dd>
-            </div>
+            @foreach ($groupedByGroup as $groupId => $groupAssignments)
+                @php
+                    $firstAssignment = $groupAssignments->first();
+                    $group = $firstAssignment->schoolGroup;
+                    $cycle = $group->academicCycle;
+                    $studentCountKey = $group->id . ':' . $cycle->id;
+                    $studentCount = $studentCounts->get($studentCountKey, 0);
+                @endphp
 
-            <div>
-                <dt class="text-xs font-semibold text-slate-500">
-                    Institución
-                </dt>
+                <article wire:key="teacher-group-{{ $groupId }}"
+                    class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div class="border-b border-slate-100 p-5 sm:p-6">
 
-                <dd class="mt-2 font-medium text-slate-900">
-                    {{ $teacher->institution->name }}
-                </dd>
-            </div>
+                        <div class="flex flex-wrap items-start justify-between gap-3">
 
-            <div>
-                <dt class="text-xs font-semibold text-slate-500">
-                    Correo de acceso
-                </dt>
+                            <div>
+                                <p class="text-xs font-semibold text-[#145c55]">
+                                    {{ $cycle->name }}
+                                </p>
 
-                <dd class="mt-2 break-all font-medium text-slate-900">
-                    {{ $teacher->user->email }}
-                </dd>
-            </div>
+                                <h2 class="mt-2 text-xl font-bold text-slate-900">
+                                    Grupo {{ $group->semester }}-{{ $group->code }}
+                                </h2>
 
-            <div>
-                <dt class="text-xs font-semibold text-slate-500">
-                    Especialidad
-                </dt>
+                                <p class="mt-1 text-sm text-slate-500">
+                                    {{ $group->studyProgram->name }}
+                                </p>
+                            </div>
 
-                <dd class="mt-2 font-medium text-slate-900">
-                    {{ $teacher->specialty ?: 'No especificada' }}
-                </dd>
-            </div>
+                            <div class="rounded-xl bg-emerald-50 px-4 py-3 text-center">
+                                <p class="text-xl font-bold text-[#145c55]">
+                                    {{ $studentCount }}
+                                </p>
+                                <p class="text-xs text-slate-600">
+                                    Estudiantes
+                                </p>
+                            </div>
+                        </div>
+                    </div>
 
-        </dl>
+                    <div class="p-4 sm:p-6">
 
-    </section>
+                        <h3 class="mb-4 text-sm font-semibold text-slate-700">
+                            Mis materias en este grupo
+                        </h3>
 
+                        <div class="grid gap-3 md:grid-cols-2">
+
+                            @foreach ($groupAssignments as $assignment)
+                                        <a wire:key="group-class-{{ $assignment->id }}" href="{{ route('institution.teacher.classroom', [
+                                    'assignment' => $assignment->id
+                                ]) }}" class="group flex items-center justify-between gap-4
+                                                               rounded-xl border border-slate-200
+                                                               p-4 transition hover:border-emerald-300
+                                                               hover:bg-emerald-50">
+                                            <div class="min-w-0">
+                                                <p class="font-semibold text-slate-900">
+                                                    {{ $assignment->subject->name }}
+                                                </p>
+
+                                                <p class="mt-1 text-xs text-slate-500">
+                                                    {{ $assignment->subject->code }}
+                                                </p>
+                                            </div>
+
+                                            <span class="shrink-0 text-xl text-[#145c55]">
+                                                &rarr;
+                                            </span>
+                                        </a>
+                            @endforeach
+
+                        </div>
+                    </div>
+                </article>
+            @endforeach
+        </section>
+
+    @else
+
+        <section class="grid gap-4 md:grid-cols-2">
+
+            @foreach ($groupedBySubject as $subjectId => $subjectAssignments)
+                @php
+                    $subject = $subjectAssignments->first()->subject;
+                @endphp
+
+                <article wire:key="teacher-subject-{{ $subjectId }}"
+                    class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                    <div class="mb-5">
+                        <p class="text-xs font-semibold text-[#145c55]">
+                            {{ $subject->code }}
+                        </p>
+
+                        <h2 class="mt-2 text-lg font-bold text-slate-900">
+                            {{ $subject->name }}
+                        </h2>
+
+                        <p class="mt-2 text-sm text-slate-500">
+                            {{ $subjectAssignments->count() }}
+                            {{ $subjectAssignments->count() === 1
+                    ? 'grupo asignado'
+                    : 'grupos asignados' }}
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+
+                        @foreach ($subjectAssignments as $assignment)
+                                @php
+                                    $group = $assignment->schoolGroup;
+                                @endphp
+
+                                <a wire:key="subject-class-{{ $assignment->id }}" href="{{ route('institution.teacher.classroom', [
+                                'assignment' => $assignment->id
+                            ]) }}" class="flex items-center justify-between
+                                                       gap-3 rounded-xl border border-slate-200
+                                                       px-4 py-3 transition
+                                                       hover:border-emerald-300
+                                                       hover:bg-emerald-50">
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-900">
+                                            Grupo {{ $group->semester }}-{{ $group->code }}
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            {{ $group->academicCycle->name }}
+                                        </p>
+                                    </div>
+                                    <span class="text-sm font-semibold text-[#145c55]">
+                                        Abrir
+                                    </span>
+                                </a>
+                        @endforeach
+                    </div>
+                </article>
+            @endforeach
+        </section>
+    @endif
 </div>

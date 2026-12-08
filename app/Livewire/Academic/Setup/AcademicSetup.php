@@ -204,9 +204,10 @@ class AcademicSetup extends Component
         $this->selectedTeacherId = '';
         $this->teacherSearch = '';
 
-        session()->flash(
-            'success',
-            'Docente asignado correctamente a la materia.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Docente asignado correctamente a la materia.'
         );
     }
 
@@ -250,9 +251,10 @@ class AcademicSetup extends Component
             $assignment->delete();
         });
 
-        session()->flash(
-            'success',
-            'Se retiró la asignación del docente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Se retiró la asignación del docente.'
         );
     }
 
@@ -484,9 +486,10 @@ class AcademicSetup extends Component
             'programDescription',
         ]);
 
-        session()->flash(
-            'success',
-            'Carrera creada. Ahora configura su plan de estudios.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Carrera creada. Ahora configura su plan de estudios.'
         );
     }
 
@@ -585,9 +588,10 @@ class AcademicSetup extends Component
 
         $this->reset(['planName', 'planCode', 'planDescription']);
 
-        session()->flash(
-            'success',
-            'Plan creado. La siguiente etapa será configurar sus semestres.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Plan creado. La siguiente etapa será configurar sus semestres.'
         );
     }
 
@@ -744,9 +748,10 @@ class AcademicSetup extends Component
             'cycleEndsAt',
         ]);
 
-        session()->flash(
-            'success',
-            'Ciclo escolar creado. Ahora registra sus periodos.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Ciclo escolar creado. Ahora registra sus periodos.'
         );
     }
 
@@ -860,9 +865,10 @@ class AcademicSetup extends Component
 
         $this->resetValidation();
 
-        session()->flash(
-            'success',
-            'Cantidad de periodos actualizada correctamente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Cantidad de periodos actualizada correctamente.'
         );
     }
 
@@ -909,9 +915,10 @@ class AcademicSetup extends Component
             'periodCaptureEndsAt',
         ]);
 
-        session()->flash(
-            'success',
-            'Periodo de evaluación agregado correctamente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Periodo de evaluación agregado correctamente.'
         );
     }
 
@@ -1011,9 +1018,10 @@ class AcademicSetup extends Component
 
         $this->groupShift = 'morning';
 
-        session()->flash(
-            'success',
-            'Grupo creado y vinculado al plan de estudios.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Grupo creado y vinculado al plan de estudios.'
         );
     }
 
@@ -1500,9 +1508,10 @@ class AcademicSetup extends Component
             'subjectDescription',
         ]);
 
-        session()->flash(
-            'success',
-            'Materia creada y agregada al semestre.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Materia creada y agregada al semestre.'
         );
     }
 
@@ -1591,9 +1600,10 @@ class AcademicSetup extends Component
 
         $this->existingSubjectId = '';
 
-        session()->flash(
-            'success',
-            'Materia existente agregada al semestre.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Materia existente agregada al semestre.'
         );
     }
 
@@ -1625,9 +1635,10 @@ class AcademicSetup extends Component
                 ->delete();
         });
 
-        session()->flash(
-            'success',
-            'La materia se retiró de este semestre.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'La materia se retiró de este semestre.'
         );
     }
 
@@ -1717,11 +1728,10 @@ class AcademicSetup extends Component
             ])->save();
         });
 
-        session()->flash(
-            'success',
-            'El plan de estudios se publicó correctamente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'El plan de estudios se publicó correctamente.'
         );
     }
-
-
 }

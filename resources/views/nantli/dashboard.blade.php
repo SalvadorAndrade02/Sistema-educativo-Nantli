@@ -4,35 +4,22 @@
 @section('header', 'Resumen general')
 
 @section('content')
-
-    @if (session('success'))
-        <div role="status"
-            class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-semibold text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
-
-
     <div class="space-y-8">
-
         <!-- Introducción -->
         <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <p class="text-xs font-bold uppercase tracking-widest text-sky-700">
                     Vista general
                 </p>
-
                 <h1 class="mt-2 text-3xl font-bold tracking-tight text-[#15213d] sm:text-4xl">
                     Panel de control
                 </h1>
-
                 <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-500">
                     Bienvenido a tu espacio de administración.
                     Consulta el estado de las instituciones y supervisa
                     el crecimiento de Nantli Education.
                 </p>
             </div>
-
             <div
                 class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
                 <span class="h-2 w-2 rounded-full bg-emerald-500"></span>

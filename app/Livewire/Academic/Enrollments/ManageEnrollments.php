@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
+use App\Models\Institution;
 
 class ManageEnrollments extends Component
 {
@@ -19,16 +20,27 @@ class ManageEnrollments extends Component
 
     public string $selectedCycleId = '';
     public string $selectedGroupId = '';
-
     public string $studentSearch = '';
     public string $selectedStudentId = '';
-
     public string $listSearch = '';
 
     private function institutionId(): int
     {
-        return app(InstitutionAccessService::class)
-            ->authorize('academic.configure');
+        $institutionId = app(
+            InstitutionAccessService::class
+        )->authorize('academic.configure');
+
+        $institution = Institution::query()
+            ->whereKey($institutionId)
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        abort_unless(
+            $institution->education_level === 'university',
+            403
+        );
+
+        return $institutionId;
     }
 
     public function updatedSelectedCycleId(): void
@@ -38,17 +50,25 @@ class ManageEnrollments extends Component
         $this->studentSearch = '';
         $this->resetPage();
         $this->resetValidation();
+        $this->resetPage('availablePage');
     }
 
     public function updatedSelectedGroupId(): void
     {
+        $this->selectedStudentId = '';
+        $this->studentSearch = '';
+
+        $this->resetPage('availablePage');
         $this->resetPage();
+
         $this->resetValidation();
     }
 
     public function updatedStudentSearch(): void
     {
         $this->selectedStudentId = '';
+
+        $this->resetPage('availablePage');
     }
 
     public function updatedListSearch(): void
@@ -106,9 +126,24 @@ class ManageEnrollments extends Component
             ->with('user')
             ->findOrFail($studentId);
 
-        $this->selectedStudentId = (string) $student->id;
-        $this->studentSearch = $student->user->name;
+        $cycle = $this->selectedCycle();
+        $group = $this->selectedGroup();
 
+        abort_unless($cycle && $group, 403);
+
+        $alreadyEnrolled = StudentEnrollment::query()
+            ->where('student_id', $student->id)
+            ->where('academic_cycle_id', $cycle->id)
+            ->exists();
+
+        if ($alreadyEnrolled) {
+            throw ValidationException::withMessages([
+                'selectedStudentId' =>
+                    'Este estudiante ya está inscrito en el ciclo seleccionado.',
+            ]);
+        }
+
+        $this->selectedStudentId = (string) $student->id;
         $this->resetValidation();
     }
 
@@ -220,12 +255,14 @@ class ManageEnrollments extends Component
 
         $this->selectedStudentId = '';
         $this->studentSearch = '';
+        $this->resetPage('availablePage');
 
         $this->resetPage();
 
-        session()->flash(
-            'success',
-            'Estudiante inscrito correctamente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Estudiante inscrito correctamente.'
         );
     }
 
@@ -270,37 +307,43 @@ class ManageEnrollments extends Component
         $studentResults = collect();
         $selectedStudent = null;
 
-        if (
-            $cycle &&
-            mb_strlen(trim($this->studentSearch)) >= 2
-        ) {
+        if ($cycle && $group) {
             $term = trim($this->studentSearch);
 
             $studentResults = Student::query()
-                ->where('institution_id', $institutionId)
-                ->where('status', 'active')
+                ->where('students.institution_id', $institutionId)
+                ->where('students.status', 'active')
                 ->whereDoesntHave(
                     'enrollments',
-                    fn($query) =>
-                        $query->where('academic_cycle_id', $cycle->id)
+                    fn($query) => $query->where(
+                        'academic_cycle_id',
+                        $cycle->id
+                    )
                 )
-                ->where(function ($query) use ($term) {
-                    $query->where(
-                        'student_number',
-                        'like',
-                        "%{$term}%"
-                    )->orWhereHas(
-                            'user',
-                            fn($userQuery) =>
-                                $userQuery
-                                    ->where('name', 'like', "%{$term}%")
-                                    ->orWhere('email', 'like', "%{$term}%")
-                        );
+                ->when($term !== '', function ($query) use ($term) {
+                    $like = "%{$term}%";
+
+                    $query->where(function ($search) use ($like) {
+                        $search
+                            ->where('students.student_number', 'like', $like)
+                            ->orWhereRaw(
+                                "CONCAT_WS(' ', students.first_name, students.paternal_surname, students.maternal_surname) LIKE ?",
+                                [$like]
+                            )
+                            ->orWhereHas('user', function ($user) use ($like) {
+                                $user
+                                    ->where('name', 'like', $like)
+                                    ->orWhere('email', 'like', $like);
+                            });
+                    });
                 })
+                ->select('students.*')
                 ->with('user')
-                ->orderBy('student_number')
-                ->limit(8)
-                ->get();
+                ->orderBy('students.first_name')
+                ->orderBy('students.paternal_surname')
+                ->orderBy('students.maternal_surname')
+                ->orderBy('students.id')
+                ->paginate(20, ['*'], 'availablePage');
         }
 
         if (ctype_digit($this->selectedStudentId)) {
@@ -334,29 +377,25 @@ class ManageEnrollments extends Component
                 fn($query) =>
                     $query->where('school_group_id', $group->id)
             )
-            ->when(
-                $listTerm !== '',
-                fn($query) =>
-                    $query->whereHas(
-                        'student',
-                        fn($students) =>
-                            $students
-                                ->where(
-                                    'student_number',
-                                    'like',
-                                    "%{$listTerm}%"
-                                )
-                                ->orWhereHas(
-                                    'user',
-                                    fn($users) =>
-                                        $users->where(
-                                            'name',
-                                            'like',
-                                            "%{$listTerm}%"
-                                        )
-                                )
-                    )
-            )
+            ->when($listTerm !== '', function ($query) use ($listTerm) {
+                $like = "%{$listTerm}%";
+
+                $query->whereHas('student', function ($students) use ($like) {
+                    $students->where(function ($search) use ($like) {
+                        $search
+                            ->where('students.student_number', 'like', $like)
+                            ->orWhereRaw(
+                                "CONCAT_WS(' ', students.first_name, students.paternal_surname, students.maternal_surname) LIKE ?",
+                                [$like]
+                            )
+                            ->orWhereHas('user', function ($users) use ($like) {
+                                $users
+                                    ->where('name', 'like', $like)
+                                    ->orWhere('email', 'like', $like);
+                            });
+                    });
+                });
+            })
             ->with([
                 'student.user',
                 'schoolGroup.studyProgram',
@@ -377,7 +416,7 @@ class ManageEnrollments extends Component
                 'selectedStudent',
                 'enrollments'
             )
-        )->layout('layouts.academic', [
+        )->layout('institution.layouts.app', [
                     'title' => 'Inscripciones',
                 ]);
     }

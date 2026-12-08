@@ -59,12 +59,6 @@
 
     </section>
 
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
-
     @if ($cycle->status === 'draft' && $periods->count() < $maximum)
 
         <form wire:submit="save" class="space-y-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">

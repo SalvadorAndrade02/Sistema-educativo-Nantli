@@ -15,12 +15,6 @@
         </p>
     </header>
 
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
-
     <!-- Indicador de progreso -->
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <div class="rounded-xl border p-4
@@ -505,7 +499,7 @@
                     @for ($i = 1; $i <= $selectedProgram->total_semesters; $i++)
 
                             <button type="button" wire:key="semester-button-{{ $i }}" wire:click="selectSemester({{ $i }})" class="rounded-xl border p-4 text-left transition
-                                                                                                                                                                                                                        {{ $selectedSemester === $i
+                                                                                                                                                                                                                                                                                                {{ $selectedSemester === $i
                         ? 'border-sky-500 bg-sky-50'
                         : 'border-slate-200 hover:bg-slate-50' }}">
 
@@ -551,10 +545,25 @@
                             </div>
 
                             @if ($selectedPlan->status === 'draft')
-                                <button type="button" wire:click="removeSemesterSubject({{ $item->id }})"
-                                    wire:confirm="¿Quieres retirar esta materia del semestre?"
-                                    class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50">
+                                <button type="button" x-data="{ confirming: false }" x-bind:disabled="confirming" x-on:click="
+                                                                                                if (!confirming) {
+                                                                                                    confirming = true;
 
+                                                                                                    window.NantliAlerts.confirm({
+                                                                                                        title: 'Retirar materia',
+                                                                                                        message: '¿Deseas retirar esta materia del semestre? Esta acción modificará la estructura del plan.',
+                                                                                                        confirmText: 'Sí, retirar',
+                                                                                                        danger: true
+                                                                                                    }).then((result) => {
+                                                                                                        if (result.isConfirmed) {
+                                                                                                            return $wire.removeSemesterSubject({{ $item->id }});
+                                                                                                        }
+                                                                                                    }).finally(() => {
+                                                                                                        confirming = false;
+                                                                                                    });
+                                                                                                    }" wire:loading.attr="disabled"
+                                    wire:target="removeSemesterSubject({{ $item->id }})"
+                                    class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50">
                                     Quitar
                                 </button>
                             @endif
@@ -702,17 +711,28 @@
                             Siguiente semestre
                         </button>
                     @endif
-
-
                     @if (
                             $selectedPlan->status === 'draft' &&
                             $missingSemesters->isEmpty()
                         )
-                        <button type="button" wire:click="publishSelectedPlan"
-                            wire:confirm="¿Confirmas la publicación de este plan? Después no podrás modificar sus materias."
-                            wire:loading.attr="disabled" wire:target="publishSelectedPlan"
-                            class="rounded-xl bg-emerald-700 px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
+                        <button type="button" x-data="{ confirming: false }" x-bind:disabled="confirming" x-on:click="
+                                                    if (!confirming) {
+                                                        confirming = true;
 
+                                                        window.NantliAlerts.confirm({
+                                                            title: 'Publicar plan de estudios',
+                                                            message: '¿Confirmas que todos los semestres y materias están correctamente configurados? Después de publicar el plan no podrás modificar sus materias.',
+                                                            confirmText: 'Sí, publicar',
+                                                            danger: false
+                                                        }).then((result) => {
+                                                            if (result.isConfirmed) {
+                                                                return $wire.publishSelectedPlan();
+                                                            }
+                                                        }).finally(() => {
+                                                            confirming = false;
+                                                        });
+                                                    }" wire:loading.attr="disabled" wire:target="publishSelectedPlan"
+                            class="rounded-xl bg-emerald-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50">
                             Publicar plan
                         </button>
                     @endif
@@ -917,11 +937,12 @@
                                         Número de periodos
                                     </label>
 
-                                    <select id="setup-periods-count" wire:model="newPeriodsCount" class="w-full rounded-xl border border-slate-300
-                                           bg-white px-4 py-3 text-sm
-                                           focus:border-[#15213d]
-                                           focus:outline-none focus:ring-2
-                                           focus:ring-[#15213d]/10">
+                                    <select id="setup-periods-count" wire:model="newPeriodsCount"
+                                        class="w-full rounded-xl border border-slate-300
+                                                                                                                   bg-white px-4 py-3 text-sm
+                                                                                                                   focus:border-[#15213d]
+                                                                                                                   focus:outline-none focus:ring-2
+                                                                                                                   focus:ring-[#15213d]/10">
                                         <option value="">
                                             Selecciona una cantidad
                                         </option>
@@ -947,10 +968,10 @@
 
                             <div class="shrink-0">
                                 <button type="submit" wire:loading.attr="disabled" wire:target="updatePeriodsCount" class="w-full rounded-xl bg-[#15213d] px-5 py-3
-                                       text-sm font-semibold text-white
-                                       transition hover:bg-[#24375e]
-                                       disabled:cursor-not-allowed disabled:opacity-50
-                                       sm:w-auto">
+                                                                                                               text-sm font-semibold text-white
+                                                                                                               transition hover:bg-[#24375e]
+                                                                                                               disabled:cursor-not-allowed disabled:opacity-50
+                                                                                                               sm:w-auto">
                                     Guardar cantidad
                                 </button>
                             </div>
@@ -973,7 +994,7 @@
                             <div class="mt-3 flex gap-1.5">
                                 @for ($number = 1; $number <= $maximumPeriods; $number++)
                                     <div class="h-2 flex-1 rounded-full
-                                            {{ $gradingPeriods->contains('position', $number)
+                                                                                                                                            {{ $gradingPeriods->contains('position', $number)
                                     ? 'bg-[#15213d]'
                                     : 'bg-slate-200' }}"></div>
                                 @endfor
@@ -1145,8 +1166,8 @@
                     )
                     <div
                         class="mt-6 flex flex-wrap items-center
-                                                                                                                                justify-between gap-4
-                                                                                                                                border-t border-slate-100 pt-6">
+                                                                                                                                                                                                        justify-between gap-4
+                                                                                                                                                                                                        border-t border-slate-100 pt-6">
 
                         <div>
                             <p class="text-sm font-semibold text-emerald-700">
@@ -1162,10 +1183,10 @@
                         <button type="button" wire:click="continueToGroups" wire:loading.attr="disabled"
                             wire:target="continueToGroups"
                             class="rounded-xl bg-[#15213d]
-                                                                                                                                   px-6 py-3 text-sm font-semibold
-                                                                                                                                   text-white transition
-                                                                                                                                   hover:bg-[#24365e]
-                                                                                                                                   disabled:opacity-50">
+                                                                                                                                                                                                           px-6 py-3 text-sm font-semibold
+                                                                                                                                                                                                           text-white transition
+                                                                                                                                                                                                           hover:bg-[#24365e]
+                                                                                                                                                                                                           disabled:opacity-50">
 
                             <span wire:loading.remove wire:target="continueToGroups">
                                 Continuar a grupos →
@@ -1373,7 +1394,7 @@
                             </div>
 
                             <span class="rounded-full px-3 py-1 text-xs font-semibold
-                                                                                                                                            {{ $group->study_plan_id
+                                                                                                                                                                                                                    {{ $group->study_plan_id
                         ? 'bg-emerald-50 text-emerald-700'
                         : 'bg-amber-50 text-amber-700' }}">
 
@@ -1554,12 +1575,26 @@
                             ? 'Cambiar docente'
                             : 'Asignar docente' }}
                                     </button>
-
                                     @if ($currentAssignment)
-                                        <button type="button" wire:click="removeTeacherAssignment({{ $currentAssignment->id }})"
-                                            wire:confirm="¿Quieres retirar al docente de esta materia?"
-                                            class="rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700">
+                                        <button type="button" x-data="{ confirming: false }" x-bind:disabled="confirming" x-on:click="
+                                                            if (!confirming) {
+                                                                confirming = true;
 
+                                                                window.NantliAlerts.confirm({
+                                                                    title: 'Retirar asignación docente',
+                                                                    message: '¿Deseas retirar al docente de esta materia? El docente permanecerá registrado en la institución.',
+                                                                    confirmText: 'Sí, retirar',
+                                                                    danger: true
+                                                                }).then((result) => {
+                                                                    if (result.isConfirmed) {
+                                                                        return $wire.removeTeacherAssignment({{ $currentAssignment->id }});
+                                                                    }
+                                                                }).finally(() => {
+                                                                    confirming = false;
+                                                                });
+                                                            }" wire:loading.attr="disabled"
+                                            wire:target="removeTeacherAssignment({{ $currentAssignment->id }})"
+                                            class="rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50">
                                             Retirar
                                         </button>
                                     @endif

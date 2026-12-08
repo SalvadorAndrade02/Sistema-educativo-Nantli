@@ -1,10 +1,9 @@
 <div class="mx-auto max-w-5xl space-y-6">
 
     <header>
-        <a href="{{ route('academic.center', [
-    'cycle' => $cycle->id,
-]) }}" class="text-sm font-semibold text-sky-700 hover:underline">
-            ← Volver al Centro académico
+        <a href="{{ route('institution.academic.cycles.index') }}"
+            class="text-sm font-semibold text-[#145c55] hover:underline">
+            ← Volver a ciclos escolares
         </a>
 
         <h1 class="mt-5 text-3xl font-bold text-slate-900">
@@ -15,12 +14,6 @@
             {{ $cycle->name }} · {{ $cycle->code }}
         </p>
     </header>
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
 
     @error('publication')
         <p role="alert" class="text-sm text-red-600">
@@ -114,6 +107,11 @@
                             !$published &&
                             $cycle->status === 'active'
                         )
+                        @php
+                            $canPublish = $coverage['expected'] > 0
+                                && $coverage['captured'] === $coverage['expected']
+                                && $coverage['missing'] === 0;
+                        @endphp
                         <div class="mt-4 border-t border-slate-100 pt-4">
 
                             @if ($confirmationPeriodId === (string) $period->id)
@@ -123,14 +121,16 @@
                                     </p>
 
                                     <p class="mt-2 text-sm text-slate-600">
-                                        Sus notas capturadas serán visibles
-                                        para las familias autorizadas.
-                                        Las notas faltantes aparecerán pendientes.
+                                        Al confirmar, las calificaciones de este parcial
+                                        estarán disponibles para las familias autorizadas.
+                                        Comprueba que todas las notas sean correctas,
+                                        ya que posteriormente no podrán modificarse
+                                        mediante la captura docente habitual.
                                     </p>
 
                                     <div class="mt-4 flex flex-wrap gap-2">
                                         <button type="button" wire:click="publish({{ $period->id }})" wire:loading.attr="disabled"
-                                            class="rounded-xl bg-[#15213d] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+                                            class="rounded-xl bg-[#145c55] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
                                             Confirmar publicación
                                         </button>
 
@@ -141,8 +141,8 @@
                                     </div>
                                 </div>
                             @else
-                                <button type="button" wire:click="requestPublication({{ $period->id }})"
-                                    class="rounded-xl border border-[#15213d] px-4 py-2.5 text-sm font-semibold text-[#15213d]">
+                                <button type="button" @disabled(!$canPublish) wire:click="requestPublication({{ $period->id }})"
+                                    class="disabled:cursor-not-allowed disabled:opacity-40 rounded-xl border border-[#145c55] px-4 py-2.5 text-sm font-semibold text-[#145c55]">
                                     Publicar parcial
                                 </button>
                             @endif

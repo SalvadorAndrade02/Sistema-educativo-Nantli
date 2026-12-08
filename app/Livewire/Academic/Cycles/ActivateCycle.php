@@ -48,9 +48,10 @@ class ActivateCycle extends Component
         app(AcademicCycleActivationService::class)
             ->activate($cycle->id, $institutionId);
 
-        session()->flash(
-            'success',
-            'El ciclo escolar fue activado correctamente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'El ciclo escolar fue activado correctamente.'
         );
     }
 
@@ -75,7 +76,7 @@ class ActivateCycle extends Component
         return view(
             'livewire.academic.cycles.activate-cycle',
             compact('cycles', 'cycle', 'review')
-        )->layout('layouts.academic', [
+        )->layout('institution.layouts.app', [
                     'title' => 'Activar ciclo escolar',
                 ]);
     }

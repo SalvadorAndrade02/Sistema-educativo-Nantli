@@ -10,6 +10,7 @@
 </head>
 
 <body class="min-h-screen bg-[#f6f8fc] text-slate-900 antialiased">
+    @include('components.nantli-flash')
     @php
     $academicCenterActive = request()->routeIs(
     'academic.center',

@@ -11,8 +11,33 @@ class Student extends Model
         'institution_id',
         'user_id',
         'student_number',
+
+        'first_name',
+        'paternal_surname',
+        'maternal_surname',
+        'curp',
+
         'birth_date',
         'phone',
+
+        'street',
+        'exterior_number',
+        'interior_number',
+        'neighborhood',
+        'postal_code',
+        'city',
+        'municipality',
+        'state',
+        'country',
+
+        'emergency_contact_name',
+        'emergency_contact_phone',
+        'emergency_contact_relationship',
+
+        'admission_date',
+        'withdrawal_date',
+        'administrative_notes',
+
         'status',
     ];
 
@@ -20,6 +45,8 @@ class Student extends Model
     {
         return [
             'birth_date' => 'date',
+            'admission_date' => 'date',
+            'withdrawal_date' => 'date',
         ];
     }
 
@@ -44,5 +71,13 @@ class Student extends Model
             StudentGuardian::class,
             'student_id'
         );
+    }
+    public function getFullNameAttribute(): string
+    {
+        return trim(implode(' ', array_filter([
+            $this->first_name,
+            $this->paternal_surname,
+            $this->maternal_surname,
+        ], fn($value) => filled($value))));
     }
 }

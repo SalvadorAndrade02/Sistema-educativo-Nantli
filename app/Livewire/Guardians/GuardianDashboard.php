@@ -13,6 +13,25 @@ use App\Models\TeacherAssignment;
 class GuardianDashboard extends Component
 {
     public string $selectedStudentId = '';
+    public string $activeTab = 'summary';
+
+    public function changeTab(string $tab): void
+    {
+        abort_unless(
+            in_array($tab, ['summary', 'subjects', 'grades'], true),
+            422
+        );
+
+        if ($this->selectedStudentId !== '') {
+            abort_unless(ctype_digit($this->selectedStudentId), 403);
+
+            $this->access()->authorizedLink(
+                (int) $this->selectedStudentId
+            );
+        }
+
+        $this->activeTab = $tab;
+    }
 
     private function access(): GuardianAccessService
     {
@@ -123,138 +142,136 @@ class GuardianDashboard extends Component
                     ->with('subject')
                     ->orderBy('position')
                     ->get();
-            }
 
+                $cycle = $enrollment->academicCycle;
 
-            $cycle = $enrollment->academicCycle;
+                $gradingPolicy = $cycle->gradingPolicy;
 
-            $gradingPolicy = $cycle->gradingPolicy;
+                $allPeriods = $cycle->gradingPeriods()
+                    ->orderBy('position')
+                    ->get();
 
-            $allPeriods = $cycle->gradingPeriods()
-                ->orderBy('position')
-                ->get();
+                // Solo consultamos los parciales cuya publicación
+                // fue autorizada para esta institución.
+                $publishedIds = GradePublication::query()
+                    ->where('institution_id', $institutionId)
+                    ->whereIn(
+                        'grading_period_id',
+                        $allPeriods->pluck('id')
+                    )
+                    ->pluck('grading_period_id')
+                    ->map(fn($id) => (int) $id)
+                    ->all();
 
-            // Solo consultamos los parciales cuya publicación
-// fue autorizada para esta institución.
-            $publishedIds = GradePublication::query()
-                ->where('institution_id', $institutionId)
-                ->whereIn(
-                    'grading_period_id',
-                    $allPeriods->pluck('id')
-                )
-                ->pluck('grading_period_id')
-                ->map(fn($id) => (int) $id)
-                ->all();
+                $periods = $allPeriods
+                    ->filter(
+                        fn($period) =>
+                            in_array(
+                                (int) $period->id,
+                                $publishedIds,
+                                true
+                            )
+                    )
+                    ->values();
 
-            $periods = $allPeriods
-                ->filter(
-                    fn($period) =>
-                        in_array(
-                            (int) $period->id,
-                            $publishedIds,
-                            true
-                        )
-                )
-                ->values();
+                $assignments = TeacherAssignment::query()
+                    ->where('school_group_id', $group->id)
+                    ->whereIn(
+                        'subject_id',
+                        $subjects->pluck('subject_id')
+                    )
+                    ->get()
+                    ->keyBy('subject_id');
 
-            $assignments = TeacherAssignment::query()
-                ->where('school_group_id', $group->id)
-                ->whereIn(
-                    'subject_id',
-                    $subjects->pluck('subject_id')
-                )
-                ->get()
-                ->keyBy('subject_id');
+                $grades = StudentGrade::query()
+                    ->where(
+                        'student_enrollment_id',
+                        $enrollment->id
+                    )
+                    ->whereIn(
+                        'teacher_assignment_id',
+                        $assignments->pluck('id')
+                    )
+                    ->whereIn(
+                        'grading_period_id',
+                        $periods->pluck('id')
+                    )
+                    ->get();
 
-            $grades = StudentGrade::query()
-                ->where(
-                    'student_enrollment_id',
-                    $enrollment->id
-                )
-                ->whereIn(
-                    'teacher_assignment_id',
-                    $assignments->pluck('id')
-                )
-                ->whereIn(
-                    'grading_period_id',
-                    $periods->pluck('id')
-                )
-                ->get();
+                $gradesByAssignment = $grades
+                    ->groupBy('teacher_assignment_id');
 
-            $gradesByAssignment = $grades
-                ->groupBy('teacher_assignment_id');
+                $weights = $gradingPolicy?->period_weights ?? [];
 
-            $weights = $gradingPolicy?->period_weights ?? [];
-
-            $gradeRows = $subjects->map(function ($item) use ($assignments, $gradesByAssignment, $periods, $allPeriods, $gradingPolicy, $weights) {
-                $assignment = $assignments->get(
-                    $item->subject_id
-                );
-
-                $subjectGrades = $assignment
-                    ? $gradesByAssignment
-                        ->get($assignment->id, collect())
-                        ->keyBy('grading_period_id')
-                    : collect();
-
-                $gradesPerPeriod = [];
-
-                $complete = $gradingPolicy !== null
-                    && $allPeriods->isNotEmpty()
-                    && $periods->count() === $allPeriods->count()
-                    && count($weights) === $allPeriods->count();
-
-                $weightedTotal = 0.0;
-                $weightTotal = 0;
-
-                foreach ($periods as $period) {
-                    $grade = $subjectGrades->get($period->id);
-
-                    $gradesPerPeriod[$period->id] = $grade?->grade;
-
-                    if ($grade === null) {
-                        $complete = false;
-                        continue;
-                    }
-
-                    $weight = $weights[$period->id] ?? null;
-
-                    if (
-                        !is_numeric($weight) ||
-                        (int) $weight < 0 ||
-                        (int) $weight > 100
-                    ) {
-                        $complete = false;
-                        continue;
-                    }
-
-                    $weightedTotal +=
-                        (float) $grade->grade * (int) $weight;
-
-                    $weightTotal += (int) $weight;
-                }
-
-                $average = null;
-
-                if ($complete && $weightTotal === 100) {
-                    $average = number_format(
-                        round(
-                            $weightedTotal / 100,
-                            (int) $gradingPolicy->decimal_places
-                        ),
-                        (int) $gradingPolicy->decimal_places,
-                        '.',
-                        ''
+                $gradeRows = $subjects->map(function ($item) use ($assignments, $gradesByAssignment, $periods, $allPeriods, $gradingPolicy, $weights) {
+                    $assignment = $assignments->get(
+                        $item->subject_id
                     );
-                }
 
-                return [
-                    'subject' => $item->subject,
-                    'grades' => $gradesPerPeriod,
-                    'average' => $average,
-                ];
-            });
+                    $subjectGrades = $assignment
+                        ? $gradesByAssignment
+                            ->get($assignment->id, collect())
+                            ->keyBy('grading_period_id')
+                        : collect();
 
+                    $gradesPerPeriod = [];
+
+                    $complete = $gradingPolicy !== null
+                        && $allPeriods->isNotEmpty()
+                        && $periods->count() === $allPeriods->count()
+                        && count($weights) === $allPeriods->count();
+
+                    $weightedTotal = 0.0;
+                    $weightTotal = 0;
+
+                    foreach ($periods as $period) {
+                        $grade = $subjectGrades->get($period->id);
+
+                        $gradesPerPeriod[$period->id] = $grade?->grade;
+
+                        if ($grade === null) {
+                            $complete = false;
+                            continue;
+                        }
+
+                        $weight = $weights[$period->id] ?? null;
+
+                        if (
+                            !is_numeric($weight) ||
+                            (int) $weight < 0 ||
+                            (int) $weight > 100
+                        ) {
+                            $complete = false;
+                            continue;
+                        }
+
+                        $weightedTotal +=
+                            (float) $grade->grade * (int) $weight;
+
+                        $weightTotal += (int) $weight;
+                    }
+
+                    $average = null;
+
+                    if ($complete && $weightTotal === 100) {
+                        $average = number_format(
+                            round(
+                                $weightedTotal / 100,
+                                (int) $gradingPolicy->decimal_places
+                            ),
+                            (int) $gradingPolicy->decimal_places,
+                            '.',
+                            ''
+                        );
+                    }
+
+                    return [
+                        'subject' => $item->subject,
+                        'grades' => $gradesPerPeriod,
+                        'average' => $average,
+                    ];
+                });
+            }
         }
 
         return view(
@@ -266,10 +283,20 @@ class GuardianDashboard extends Component
                 'subjects',
                 'periods',
                 'gradeRows',
-                'gradingPolicy',
+                'gradingPolicy'
             )
         )->layout('layouts.guardian', [
                     'title' => 'Portal familiar',
                 ]);
+    }
+
+    public function selectStudent(int $studentId): void
+    {
+        // Verificar que el familiar tiene acceso
+        // al estudiante solicitado.
+        $this->access()->authorizedLink($studentId);
+        $this->selectedStudentId = (string) $studentId;
+        $this->resetValidation();
+        $this->activeTab = 'summary';
     }
 }

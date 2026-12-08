@@ -11,6 +11,7 @@ class SchoolGroup extends Model
         'academic_cycle_id',
         'study_program_id',
         'semester',
+        'grade',
         'code',
         'shift',
         'status',
@@ -21,6 +22,7 @@ class SchoolGroup extends Model
     {
         return [
             'semester' => 'integer',
+            'grade' => 'integer',
         ];
     }
 

@@ -3,7 +3,8 @@
 namespace App\Livewire\Academic\Groups;
 
 use App\Models\AcademicCycle;
-use App\Models\InstitutionMembership;
+use App\Models\Institution;
+use App\Services\InstitutionAccessService;
 use App\Models\SchoolGroup;
 use App\Models\StudyProgram;
 use Illuminate\Database\QueryException;
@@ -22,45 +23,31 @@ class ManageGroups extends Component
     public string $semester = '';
     public string $code = '';
     public string $shift = 'morning';
-
     public string $filterCycle = '';
     public string $filterProgram = '';
+    public bool $showCreateForm = false;
+
 
     private function institutionId(): int
     {
-        $user = auth()->user();
+        $institutionId = app(
+            InstitutionAccessService::class
+        )->authorize('academic.configure');
 
-        abort_unless($user, 401);
-
-        $institutionId = (int) session('institution_id');
-
-        abort_unless($institutionId > 0, 403);
-
-        $membership = InstitutionMembership::query()
-            ->where('user_id', $user->id)
-            ->where('institution_id', $institutionId)
+        $institution = Institution::query()
+            ->whereKey($institutionId)
             ->where('status', 'active')
-            ->whereHas(
-                'institution',
-                fn($query) =>
-                    $query->where('status', 'active')
-            )
-            ->exists();
-
-        abort_unless($membership, 403);
-
-        setPermissionsTeamId($institutionId);
-
-        $user->unsetRelation('roles');
-        $user->unsetRelation('permissions');
+            ->firstOrFail();
 
         abort_unless(
-            $user->can('academic.configure'),
-            403
+            $institution->education_level === 'university',
+            403,
+            'Este módulo está disponible para universidades.'
         );
 
         return $institutionId;
     }
+
 
     public function updatedFilterCycle(): void
     {
@@ -82,6 +69,35 @@ class ManageGroups extends Component
     {
         $this->semester = '';
     }
+
+
+    public function openCreateForm(): void
+    {
+        $this->institutionId();
+
+        $this->reset([
+            'cycleId',
+            'programId',
+            'semester',
+            'code',
+        ]);
+
+        $this->shift = 'morning';
+
+        $this->resetValidation();
+
+        $this->showCreateForm = true;
+    }
+
+    public function cancelCreateForm(): void
+    {
+        $this->institutionId();
+
+        $this->showCreateForm = false;
+
+        $this->resetValidation();
+    }
+
 
     public function save(): void
     {
@@ -199,15 +215,17 @@ class ManageGroups extends Component
             throw $exception;
         }
 
-        session()->flash(
-            'success',
-            'El grupo se registró correctamente.'
-        );
+
+        session()->flash('nantli_alert', [
+            'type' => 'success',
+            'message' => 'El grupo se registró correctamente.',
+        ]);
 
         $this->redirectRoute(
-            'academic.groups.index',
+            'institution.academic.groups.index',
             navigate: false
         );
+
     }
 
     public function render()
@@ -259,12 +277,14 @@ class ManageGroups extends Component
             ->orderByDesc('id')
             ->paginate(10);
 
+
         return view(
             'livewire.academic.groups.manage-groups',
             compact('cycles', 'programs', 'groups')
-        )->layout('layouts.academic', [
+        )->layout('institution.layouts.app', [
                     'title' => 'Grupos universitarios',
                 ]);
+
     }
 }
 

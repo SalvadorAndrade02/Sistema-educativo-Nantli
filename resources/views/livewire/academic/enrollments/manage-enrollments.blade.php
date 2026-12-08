@@ -1,15 +1,11 @@
 <div class="mx-auto max-w-6xl space-y-7">
-
-
-    <a href="{{ route('academic.center', ['cycle' => $selectedCycleId ?: null,]) }}"
-        class="inline-flex items-center gap-2 text-sm font-semibold text-sky-700 transition hover:text-sky-900">
+    <a href="{{ route('institution.academic.cycles.index') }}"
+        class="inline-flex items-center gap-2 text-sm font-semibold text-[#145c55] transition hover:text-sky-900">
         <span aria-hidden="true">←</span>
-        Volver al Centro académico
+        ← Volver a ciclos escolares
     </a>
-
-
     <header>
-        <p class="text-sm font-semibold text-sky-700">
+        <p class="text-sm font-semibold text-[#145c55]">
             Control Escolar
         </p>
 
@@ -22,12 +18,6 @@
             disponibles durante cada ciclo escolar.
         </p>
     </header>
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
 
     <section class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
 
@@ -96,7 +86,7 @@
         </div>
 
         @if ($group)
-            <div class="rounded-xl border border-sky-100 bg-sky-50 p-4">
+            <div class="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
 
                 <p class="font-semibold text-slate-900">
                     {{ $group->studyProgram->name }}
@@ -126,41 +116,67 @@
                         class="w-full rounded-xl border border-slate-300 px-4 py-3">
 
                     <p class="mt-2 text-xs text-slate-500">
-                        Escribe al menos dos caracteres para buscar.
+                        Selecciona un estudiante de la lista
+                        o utiliza el buscador para encontrarlo.
                     </p>
                 </div>
 
-                @if (mb_strlen(trim($studentSearch)) >= 2 && !$selectedStudent)
+                <div class="space-y-3">
                     <div class="space-y-2">
-
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-medium text-slate-600">
+                                {{ $studentResults->total() }}
+                                {{ $studentResults->total() === 1 ? 'estudiante disponible' : 'estudiantes disponibles' }}
+                            </p>
+                            <span class="text-xs text-slate-500">
+                                Orden alfabético
+                            </span>
+                        </div>
                         @forelse ($studentResults as $student)
+                            @php
+                                $isSelected = (string) $selectedStudentId === (string) $student->id;
+                            @endphp
+
                             <button type="button" wire:key="available-student-{{ $student->id }}"
                                 wire:click="selectStudent({{ $student->id }})"
-                                class="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 text-left transition hover:bg-slate-50">
-
-                                <span>
-                                    <span class="block font-semibold">
-                                        {{ $student->user->name }}
+                                aria-pressed="{{ $isSelected ? 'true' : 'false' }}" @class([
+                                    'flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border-2 p-4 text-left transition',
+                                    'border-[#145c55] bg-emerald-50/60' => $isSelected,
+                                    'border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50' => !$isSelected,
+                                ])>
+                                <span class="min-w-0">
+                                    <span class="block break-words font-semibold text-slate-900">
+                                        {{ $student->full_name }}
                                     </span>
 
-                                    <span class="mt-1 block text-xs text-slate-500">
+                                    <span class="mt-1 block break-all text-xs text-slate-500">
                                         {{ $student->student_number }}
-                                        · {{ $student->user->email }}
+                                        · {{ $student->user?->email ?? 'Sin cuenta de acceso' }}
                                     </span>
                                 </span>
 
-                                <span class="text-sm font-semibold text-sky-700">
-                                    Seleccionar
-                                </span>
+                                @if ($isSelected)
+                                    <span class="inline-flex items-center gap-1 text-sm font-semibold text-[#145c55]">
+                                        ✓ Seleccionado
+                                    </span>
+                                @else
+                                    <span class="text-sm font-semibold text-[#145c55]">
+                                        Seleccionar
+                                    </span>
+                                @endif
                             </button>
                         @empty
                             <div class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
                                 No encontramos estudiantes disponibles con esa búsqueda.
                             </div>
                         @endforelse
-
+                        @if ($studentResults->hasPages())
+                            <div class="border-t border-slate-100 pt-4">
+                                {{ $studentResults->links() }}
+                            </div>
+                        @endif
                     </div>
-                @endif
+                </div>
 
                 @if ($selectedStudent)
                     <div
@@ -172,7 +188,7 @@
                             </p>
 
                             <p class="mt-1 font-semibold">
-                                {{ $selectedStudent->user->name }}
+                                {{ $selectedStudent->full_name }}
                             </p>
 
                             <p class="text-xs text-slate-600">
@@ -193,12 +209,33 @@
                 @enderror
 
                 <div class="flex justify-end">
-                    <button type="button" wire:click="enrollStudent"
-                        wire:confirm="¿Confirmas la inscripción de este estudiante al grupo seleccionado?"
-                        wire:loading.attr="disabled" wire:target="enrollStudent" @disabled(!$selectedStudent)
-                        class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e] disabled:opacity-40">
+                    <button type="button" x-data="{ confirming: false }" x-bind:disabled="confirming" x-on:click="
+                if (!confirming) {
+                    confirming = true;
 
-                        Confirmar inscripción
+                    window.NantliAlerts.confirm({
+                        title: 'Confirmar inscripción',
+                        message: '¿Confirmas que deseas inscribir a este estudiante en el grupo seleccionado?',
+                        confirmText: 'Sí, inscribir',
+                        danger: false
+                    }).then(async (result) => {
+                        if (result.isConfirmed) {
+                            await $wire.enrollStudent();
+                        }
+                    }).finally(() => {
+                        confirming = false;
+                    });
+                }
+            " wire:loading.attr="disabled" wire:target="enrollStudent" @disabled(!$selectedStudent)
+                        class="rounded-xl bg-[#145c55] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#104b45] disabled:opacity-40">
+
+                        <span wire:loading.remove wire:target="enrollStudent">
+                            Confirmar inscripción
+                        </span>
+
+                        <span wire:loading wire:target="enrollStudent">
+                            Inscribiendo...
+                        </span>
                     </button>
                 </div>
             </div>
@@ -246,40 +283,32 @@
         </div>
 
         <div class="mt-5 space-y-3">
-
             @forelse ($enrollments as $enrollment)
                     <article wire:key="enrollment-{{ $enrollment->id }}"
                         class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
-
                         <div>
                             <h3 class="font-semibold">
-                                {{ $enrollment->student->user->name }}
+                                {{ $enrollment->student->full_name }}
                             </h3>
-
                             <p class="mt-1 text-sm text-slate-500">
                                 {{ $enrollment->student->student_number }}
                             </p>
-
                             <p class="mt-2 text-xs text-slate-500">
                                 {{ $enrollment->schoolGroup->studyProgram->name }}
                                 · {{ $enrollment->schoolGroup->semester }}-{{ $enrollment->schoolGroup->code }}
                             </p>
-
                             <p class="mt-1 text-xs text-slate-500">
                                 {{ $enrollment->academicCycle->name }}
                             </p>
                         </div>
-
                         <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                             {{ $enrollment->status === 'active'
                 ? 'Inscrito'
                 : 'No activo' }}
                         </span>
                     </article>
-
             @empty
                 <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center">
-
                     <p class="font-semibold">
                         No se encontraron inscripciones
                     </p>
@@ -289,12 +318,9 @@
                     </p>
                 </div>
             @endforelse
-
         </div>
-
         <div class="mt-6">
             {{ $enrollments->links() }}
         </div>
     </section>
-
 </div>

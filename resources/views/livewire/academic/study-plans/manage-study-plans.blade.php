@@ -1,7 +1,8 @@
 <div class="space-y-8">
 
     <header>
-        <a href="{{ route('dashboard') }}" class="text-sm font-medium text-sky-700 hover:underline">
+        <a href="{{ route('institution.academic.programs.index') }}"
+            class="text-sm font-semibold text-[#145c55] hover:underline">
             Volver al panel
         </a>
 
@@ -13,12 +14,6 @@
             Organiza las asignaturas de cada carrera por semestre.
         </p>
     </header>
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         <h2 class="text-xl font-bold">Crear plan de estudios</h2>
@@ -106,7 +101,7 @@
 
             <div class="flex justify-end">
                 <button type="submit" wire:loading.attr="disabled" wire:target="savePlan"
-                    class="cursor-pointer rounded-xl bg-[#15213d] px-6 py-3 font-semibold text-white disabled:opacity-50">
+                    class="cursor-pointer rounded-xl bg-[#145c55] px-6 py-3 font-semibold text-white disabled:opacity-50">
                     <span wire:loading.remove wire:target="savePlan">
                         Crear plan
                     </span>
@@ -267,7 +262,7 @@
                     </div>
 
                     <button type="submit" wire:loading.attr="disabled" wire:target="addSubject"
-                        class="cursor-pointer rounded-xl bg-[#15213d] px-5 py-3 font-semibold text-white disabled:opacity-50">
+                        class="cursor-pointer rounded-xl bg-[#145c55] px-5 py-3 font-semibold text-white disabled:opacity-50">
                         Agregar materia
                     </button>
                 </form>
@@ -314,7 +309,7 @@
                 </div>
 
                 <div class="mt-5 h-2 overflow-hidden rounded-full bg-slate-200">
-                    <div class="h-full rounded-full bg-sky-700 transition-all"
+                    <div class="h-full rounded-full bg-[#145c55] transition-all"
                         style="width: {{ $totalSemesters > 0 ? ($configured / $totalSemesters) * 100 : 0 }}%">
                     </div>
                 </div>
@@ -345,21 +340,30 @@
                 @enderror
 
                 @if ($selectedPlan->status === 'draft')
-                    <div class="mt-5 flex justify-end">
-                        <button type="button" wire:click="publishPlan"
-                            wire:confirm="¿Confirmas la publicación? Después no podrás modificar las asignaturas de este plan."
-                            wire:loading.attr="disabled" wire:target="publishPlan" @disabled(!$isComplete)
-                            class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e] disabled:cursor-not-allowed disabled:opacity-40">
+                            <div class="mt-5 flex justify-end">
+                                <button type="button" x-on:click="
+                        window.NantliAlerts.confirm({
+                            title: 'Publicar plan de estudios',
+                            message: '¿Confirmas que el plan está completo? Después de publicarlo no podrás modificar sus asignaturas.',
+                            confirmText: 'Sí, publicar',
+                            danger: false
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                $wire.publishPlan();
+                            }
+                        })
+                    " wire:loading.attr="disabled" wire:target="publishPlan" @disabled(!$isComplete)
+                                    class="rounded-xl bg-[#145c55] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0f4a43] disabled:cursor-not-allowed disabled:opacity-40">
 
-                            <span wire:loading.remove wire:target="publishPlan">
-                                Publicar plan de estudios
-                            </span>
+                                    <span wire:loading.remove wire:target="publishPlan">
+                                        Publicar plan de estudios
+                                    </span>
 
-                            <span wire:loading wire:target="publishPlan">
-                                Publicando...
-                            </span>
-                        </button>
-                    </div>
+                                    <span wire:loading wire:target="publishPlan">
+                                        Publicando...
+                                    </span>
+                                </button>
+                            </div>
                 @else
                     <p class="mt-5 text-sm font-semibold text-emerald-700">
                         Plan publicado. Su estructura ya no admite modificaciones.
@@ -399,11 +403,23 @@
                                     </div>
 
                                     @if ($selectedPlan->status === 'draft')
-                                        <button type="button" wire:click="removeSubject({{ $item->id }})"
-                                            wire:confirm="¿Deseas retirar esta asignatura del plan de estudios?"
-                                            wire:loading.attr="disabled" wire:target="removeSubject({{ $item->id }})"
+                                        <button
+                                            type="button"
+                                            x-on:click="
+                                                window.NantliAlerts.confirm({
+                                                    title: 'Retirar asignatura',
+                                                    message: '¿Deseas retirar esta asignatura del plan de estudios? Esta operación modificará su estructura académica.',
+                                                    confirmText: 'Sí, retirar',
+                                                    danger: true
+                                                }).then((result) => {
+                                                    if (result.isConfirmed) {
+                                                        $wire.removeSubject({{ $item->id }});
+                                                    }
+                                                })
+                                            "
+                                            wire:loading.attr="disabled"
+                                            wire:target="removeSubject({{ $item->id }})"
                                             class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50">
-
                                             Quitar
                                         </button>
                                     @endif

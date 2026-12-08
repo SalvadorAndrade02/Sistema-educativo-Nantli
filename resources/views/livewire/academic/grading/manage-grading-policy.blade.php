@@ -1,17 +1,12 @@
 <div class="mx-auto max-w-5xl space-y-7">
-
-
-    <a href="{{ route('academic.center', [
-    'cycle' => $selectedCycleId ?: null,
-]) }}" class="inline-flex items-center gap-2 text-sm font-semibold text-sky-700 transition hover:text-sky-900">
-
+    <a href="{{ route('institution.academic.cycles.index') }}"
+        class="inline-flex items-center gap-2 text-sm font-semibold text-[#145c55] transition hover:text-[#0f4a43]">
         <span aria-hidden="true">←</span>
-        Volver al Centro académico
+        Volver a ciclos escolares
     </a>
 
-
     <header>
-        <p class="text-sm font-semibold text-sky-700">
+        <p class="text-sm font-semibold text-emerald-700">
             Gestión académica
         </p>
 
@@ -24,12 +19,6 @@
             aprobatoria y la ponderación de cada periodo.
         </p>
     </header>
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
 
@@ -69,7 +58,7 @@
                 </div>
 
                 <span class="rounded-full px-3 py-1 text-xs font-semibold
-                            {{ $cycle->status === 'draft'
+                                    {{ $cycle->status === 'draft'
             ? 'bg-amber-50 text-amber-700'
             : 'bg-emerald-50 text-emerald-700' }}">
                     {{ $cycle->status === 'draft'
@@ -239,7 +228,7 @@
                 <div class="flex justify-end border-t border-slate-100 pt-6">
 
                     <button type="submit" wire:loading.attr="disabled" wire:target="save"
-                        class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
+                        class="rounded-xl bg-[#145c55] px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
 
                         Guardar reglas de evaluación
                     </button>

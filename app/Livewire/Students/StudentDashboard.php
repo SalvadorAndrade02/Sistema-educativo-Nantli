@@ -237,6 +237,7 @@ class StudentDashboard extends Component
                 'student',
                 'enrollments',
                 'enrollment',
+                'subjects',
                 'periods',
                 'gradeRows',
                 'policy'

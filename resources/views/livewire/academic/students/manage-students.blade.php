@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-6xl space-y-7">
 
     <header>
-        <p class="text-sm font-semibold text-sky-700">
+        <p class="text-sm font-semibold text-[#145c55]">
             Gestión escolar
         </p>
 
@@ -14,59 +14,109 @@
             el directorio de tu institución.
         </p>
     </header>
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
-
+    @include('institution.partials.community-navigation')
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-
         <div class="mb-6">
             <h2 class="text-xl font-bold">
                 Registrar estudiante
             </h2>
-
             <p class="mt-2 text-sm text-slate-500">
                 El alumno tendrá una cuenta de acceso.
                 La inscripción a un grupo se realizará posteriormente.
             </p>
         </div>
-
         <form wire:submit="createStudent" class="space-y-6">
-
             <div class="grid gap-5 md:grid-cols-2">
+                <div>
+                    <label for="student-first-name" class="mb-2 block text-sm font-semibold text-slate-900">
+                        Nombre(s) *
+                    </label>
+                    <input id="student-first-name" type="text" wire:model="firstName" maxlength="100"
+                        autocomplete="given-name" placeholder="Juan Carlos" class="w-full rounded-xl border border-slate-300 px-4 py-3
+               outline-none transition focus:border-[#145c55]
+               focus:ring-2 focus:ring-emerald-100">
+
+                    @error('firstName')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
 
                 <div>
-                    <label for="student-name" class="mb-2 block text-sm font-semibold">
-                        Nombre completo
+                    <label for="student-paternal-surname" class="mb-2 block text-sm font-semibold text-slate-900">
+                        Apellido paterno *
                     </label>
 
-                    <input id="student-name" type="text" wire:model="name" autocomplete="name"
-                        placeholder="Nombre del estudiante" class="w-full rounded-xl border border-slate-300 px-4 py-3">
+                    <input id="student-paternal-surname" type="text" wire:model="paternalSurname" maxlength="100"
+                        placeholder="Pérez" class="w-full rounded-xl border border-slate-300 px-4 py-3
+               outline-none transition focus:border-[#145c55]
+               focus:ring-2 focus:ring-emerald-100">
 
-                    @error('name')
+                    @error('paternalSurname')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="student-maternal-surname" class="mb-2 block text-sm font-semibold text-slate-900">
+                        Apellido materno
+                    </label>
+
+                    <input id="student-maternal-surname" type="text" wire:model="maternalSurname" maxlength="100"
+                        placeholder="López (opcional)" class="w-full rounded-xl border border-slate-300 px-4 py-3
+               outline-none transition focus:border-[#145c55]
+               focus:ring-2 focus:ring-emerald-100">
+
+                    @error('maternalSurname')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="student-curp" class="mb-2 block text-sm font-semibold text-slate-900">
+                        CURP
+                    </label>
+
+                    <input id="student-curp" type="text" wire:model="curp" maxlength="18" autocomplete="off"
+                        placeholder="18 caracteres (opcional)"
+                        class="w-full rounded-xl border border-slate-300 px-4 py-3 uppercase outline-none transition focus:border-[#145c55] focus:ring-2 focus:ring-emerald-100">
+
+                    @error('curp')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 md:col-span-2">
+                    <p class="text-sm font-semibold text-[#145c55]">
+                        Matrícula automática
+                    </p>
+
+                    <p class="mt-1 text-sm text-slate-600">
+                        La matrícula se generará al registrar al estudiante,
+                        combinando el CCT, sus iniciales y un consecutivo
+                        institucional único.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="student-username" class="mb-2 block text-sm font-semibold text-slate-900">
+                        Usuario institucional
+                    </label>
+
+                    <input id="student-username" type="text" wire:model="username" maxlength="60" autocomplete="off"
+                        placeholder="alumno2026001"
+                        class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-[#145c55] focus:ring-2 focus:ring-emerald-100">
+                    <p class="mt-2 text-xs text-slate-500">
+                        El estudiante ingresará con el CCT de su institución,
+                        este usuario y su contraseña.
+                    </p>
+
+                    @error('username')
                         <p class="mt-2 text-sm text-red-600">
                             {{ $message }}
                         </p>
                     @enderror
                 </div>
 
-                <div>
-                    <label for="student-number" class="mb-2 block text-sm font-semibold">
-                        Matrícula
-                    </label>
-
-                    <input id="student-number" type="text" wire:model="studentNumber" maxlength="40"
-                        placeholder="ALU-2027-001" class="w-full rounded-xl border border-slate-300 px-4 py-3">
-
-                    @error('studentNumber')
-                        <p class="mt-2 text-sm text-red-600">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
 
                 <div>
                     <label for="student-email" class="mb-2 block text-sm font-semibold">
@@ -113,7 +163,6 @@
                         </p>
                     @enderror
                 </div>
-
             </div>
 
             <div class="border-t border-slate-100 pt-6">
@@ -159,12 +208,262 @@
                     Utiliza al menos 12 caracteres con mayúsculas,
                     minúsculas, números y símbolos.
                 </p>
+                <p class="mt-2 text-xs font-medium text-[#145c55]">
+                    El estudiante deberá cambiar su contraseña
+                    durante el primer inicio de sesión.
+                </p>
             </div>
+
+            <section class="border-t border-slate-100 pt-6">
+                <div class="mb-5">
+                    <h3 class="text-lg font-bold text-slate-900">
+                        Domicilio del estudiante
+                    </h3>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        Información de residencia para el expediente escolar.
+                    </p>
+                </div>
+
+                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ([
+                            ['street', 'Calle', 'street', 'Calle principal'],
+                            ['exteriorNumber', 'Número exterior', 'text', '123'],
+                            ['interiorNumber', 'Número interior', 'text', 'A'],
+                            ['neighborhood', 'Colonia', 'text', 'Centro'],
+                            ['postalCode', 'Código postal', 'text', '73800'],
+                            ['city', 'Localidad o ciudad', 'text', 'Teziutlán'],
+                            ['municipality', 'Municipio', 'text', 'Teziutlán'],
+                            ['state', 'Estado', 'text', 'Puebla'],
+                            ['country', 'País', 'text', 'México'],
+                        ] as [$field, $label, $type, $placeholder])
+                        <div wire:key="address-{{ $field }}">
+                            <label for="student-{{ $field }}" class="mb-2 block text-sm font-semibold text-slate-800">
+                                {{ $label }}
+                            </label>
+
+                            <input id="student-{{ $field }}" type="{{ $type }}" wire:model="{{ $field }}"
+                                placeholder="{{ $placeholder }}" class="w-full rounded-xl border border-slate-300
+                                                                           px-4 py-3 text-sm outline-none transition
+                                                                           focus:border-[#145c55]
+                                                                           focus:ring-2 focus:ring-emerald-100">
+
+                            @error($field)
+                                <p class="mt-2 text-xs text-red-600">
+                                    {{ $message }}
+                                </p>
+                            @enderror
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+
+            <section class="border-t border-slate-100 pt-6">
+                <div class="mb-5">
+                    <h3 class="text-lg font-bold text-slate-900">
+                        Contacto de emergencia
+                    </h3>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        Persona a contactar en caso de una situación urgente.
+                    </p>
+                </div>
+
+                <div class="grid gap-5 md:grid-cols-3">
+                    <div>
+                        <label for="emergency-name" class="mb-2 block text-sm font-semibold text-slate-800">
+                            Nombre completo
+                        </label>
+
+                        <input id="emergency-name" type="text" wire:model="emergencyContactName"
+                            placeholder="Nombre del contacto" class="w-full rounded-xl border border-slate-300 px-4 py-3
+                       text-sm focus:border-[#145c55]">
+
+                        @error('emergencyContactName')
+                            <p class="mt-2 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="emergency-phone" class="mb-2 block text-sm font-semibold text-slate-800">
+                            Teléfono
+                        </label>
+
+                        <input id="emergency-phone" type="tel" wire:model="emergencyContactPhone"
+                            placeholder="Número de emergencia" class="w-full rounded-xl border border-slate-300 px-4 py-3
+                       text-sm focus:border-[#145c55]">
+
+                        @error('emergencyContactPhone')
+                            <p class="mt-2 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="emergency-relationship" class="mb-2 block text-sm font-semibold text-slate-800">
+                            Parentesco o relación
+                        </label>
+
+                        <input id="emergency-relationship" type="text" wire:model="emergencyContactRelationship"
+                            placeholder="Madre, padre, tutor..." class="w-full rounded-xl border border-slate-300 px-4 py-3
+                       text-sm focus:border-[#145c55]">
+
+                        @error('emergencyContactRelationship')
+                            <p class="mt-2 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+            </section>
+
+
+            <section class="border-t border-slate-100 pt-6">
+
+                <div class="mb-6">
+                    <p class="text-sm font-semibold text-[#145c55]">
+                        Información familiar
+                    </p>
+
+                    <h3 class="mt-1 text-xl font-bold text-slate-900">
+                        Padre, madre o tutor
+                    </h3>
+
+                    <p class="mt-2 text-sm text-slate-500">
+                        Vincula al estudiante con su responsable familiar.
+                        Puedes crear una cuenta, utilizar una existente
+                        o completar esta información posteriormente.
+                    </p>
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-3">
+                    <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4">
+                        <input type="radio" name="guardianMode" wire:model.live="guardianMode" value="new"
+                            class="accent-[#145c55]">
+                        <span class="text-sm font-medium">Nuevo tutor</span>
+                    </label>
+
+                    <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4">
+                        <input type="radio" name="guardianMode" wire:model.live="guardianMode" value="existing"
+                            class="accent-[#145c55]">
+                        <span class="text-sm font-medium">Tutor existente</span>
+                    </label>
+
+                    <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4">
+                        <input type="radio" name="guardianMode" wire:model.live="guardianMode" value="none"
+                            class="accent-[#145c55]">
+                        <span class="text-sm font-medium">Sin tutor por ahora</span>
+                    </label>
+                </div>
+
+                @error('guardianMode')
+                    <p class="mt-2 text-sm text-red-600">
+                        {{ $message }}
+                    </p>
+                @enderror
+
+                @if ($guardianMode !== 'none')
+                    <div class="mt-6">
+                        <label for="guardian-relationship" class="mb-2 block text-sm font-semibold text-slate-800">
+                            Parentesco
+                        </label>
+
+                        <select id="guardian-relationship" wire:model="guardianRelationship"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm sm:max-w-sm">
+                            <option value="mother">Madre</option>
+                            <option value="father">Padre</option>
+                            <option value="guardian">Tutor legal</option>
+                            <option value="other">Otro familiar</option>
+                        </select>
+
+                        @error('guardianRelationship')
+                            <p class="mt-2 text-sm text-red-600">
+                                {{ $message }}
+                            </p>
+                        @enderror
+                    </div>
+                @endif
+
+                @if ($guardianMode === 'new')
+
+                    <div wire:key="new-guardian" class="mt-6 space-y-5">
+
+                        <h4 class="font-bold text-slate-900">
+                            Datos y acceso del nuevo tutor
+                        </h4>
+
+                        <div class="grid gap-5 md:grid-cols-2">
+
+                            @foreach ([
+                                    ['guardianName', 'Nombre completo', 'text', 'María López García'],
+                                    ['guardianUsername', 'Usuario institucional', 'text', 'maria.lopez'],
+                                    ['guardianEmail', 'Correo electrónico', 'email', 'familiar@escuela.test'],
+                                ] as [$field, $label, $type, $placeholder])
+                                <div wire:key="guardian-field-{{ $field }}">
+                                    <label for="{{ $field }}" class="mb-2 block text-sm font-semibold text-slate-800">
+                                        {{ $label }}
+                                    </label>
+
+                                    <input id="{{ $field }}" type="{{ $type }}" wire:model="{{ $field }}"
+                                        placeholder="{{ $placeholder }}" autocomplete="off"
+                                        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-[#145c55]">
+
+                                    @error($field)
+                                        <p class="mt-2 text-xs text-red-600">
+                                            {{ $message }}
+                                        </p>
+                                    @enderror
+                                </div>
+                            @endforeach
+
+                            <div>
+                                <label for="guardianPassword" class="mb-2 block text-sm font-semibold text-slate-800">
+                                    Contraseña temporal
+                                </label>
+
+                                <input id="guardianPassword" type="password" wire:model="guardianPassword"
+                                    autocomplete="new-password"
+                                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm">
+
+                                @error('guardianPassword')
+                                    <p class="mt-2 text-xs text-red-600">
+                                        {{ $message }}
+                                    </p>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="guardianPasswordConfirmation"
+                                    class="mb-2 block text-sm font-semibold text-slate-800">
+                                    Confirmar contraseña
+                                </label>
+
+                                <input id="guardianPasswordConfirmation" type="password"
+                                    wire:model="guardianPassword_confirmation" autocomplete="new-password"
+                                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm">
+                            </div>
+
+                        </div>
+
+                        <p class="rounded-xl bg-emerald-50 p-4 text-xs leading-5 text-emerald-800">
+                            Se creará una cuenta institucional independiente
+                            para el familiar. Tendrá que cambiar su contraseña
+                            inicial. El vínculo con el estudiante quedará
+                            pendiente de verificación.
+                        </p>
+                    </div>
+
+                @elseif ($guardianMode === 'existing')
+                    @include('livewire.academic.students.partials.guardian-picker')
+                @else
+                    <p class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                        Puedes registrar al estudiante sin tutor y vincular
+                        un familiar desde su expediente posteriormente.
+                    </p>
+                @endif
+            </section>
 
             <div class="flex justify-end border-t border-slate-100 pt-5">
 
                 <button type="submit" wire:loading.attr="disabled" wire:target="createStudent"
-                    class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e] disabled:opacity-50">
+                    class="rounded-xl bg-[#145c55] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0f4a43] disabled:opacity-50">
 
                     <span wire:loading.remove wire:target="createStudent">
                         Registrar estudiante y crear acceso
@@ -191,6 +490,14 @@
                 <p class="mt-2 text-sm text-slate-500">
                     Busca alumnos por nombre, matrícula o correo.
                 </p>
+            </div>
+            <div class="mb-5">
+                <a href="{{ route('institution.academic.guardians.index') }}" class="inline-flex min-h-10 items-center justify-center
+               rounded-xl border border-emerald-200
+               bg-white px-4 py-2 text-sm font-semibold
+               text-[#145c55] transition hover:bg-emerald-50">
+                    Consultar padres y tutores
+                </a>
             </div>
 
             <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
@@ -230,40 +537,43 @@
         <div class="space-y-3">
 
             @forelse ($students as $student)
+                <article wire:key="student-{{ $student->id }}"
+                    class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
 
-                        <article wire:key="student-{{ $student->id }}"
-                            class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
+                    <div class="min-w-0">
 
-                            <div class="min-w-0">
+                        <h3 class="font-semibold text-slate-900">
+                            {{ $student->full_name }}
+                        </h3>
 
-                                <h3 class="font-semibold text-slate-900">
-                                    {{ $student->user->name }}
-                                </h3>
+                        <p class="mt-1 text-sm text-slate-500">
+                            Matrícula: {{ $student->student_number }}
+                        </p>
 
-                                <p class="mt-1 text-sm text-slate-500">
-                                    Matrícula: {{ $student->student_number }}
-                                </p>
+                        <p class="mt-1 break-all text-xs text-slate-500">
+                            @if ($student->user?->email)
+                                {{ $student->user->email }}
+                            @else
+                                <span class="text-amber-700">
+                                    Sin cuenta de acceso
+                                </span>
+                            @endif
+                        </p>
+                    </div>
 
-                                <p class="mt-1 break-all text-xs text-slate-500">
-                                    {{ $student->user->email }}
-                                </p>
-                            </div>
+                    <span
+                        class="rounded-full px-3 py-1 text-xs font-semibold{{ match ($student->status) { 'active' => 'bg-emerald-50 text-emerald-700', 'graduated' => 'bg-sky-50 text-[#145c55]', default => 'bg-slate-100 text-slate-600', } }}">
+                        {{ match ($student->status) { 'active' => 'Activo', 'graduated' => 'Egresado', default => 'Inactivo', } }}
+                    </span>
 
-                            <span class="rounded-full px-3 py-1 text-xs font-semibold
-                                    {{ match ($student->status) {
-                    'active' => 'bg-emerald-50 text-emerald-700',
-                    'graduated' => 'bg-sky-50 text-sky-700',
-                    default => 'bg-slate-100 text-slate-600',
-                } }}">
+                    <a href="{{ route('institution.academic.students.show', ['student' => $student->id,]) }}" class="inline-flex min-h-10 items-center justify-center
+                                                   rounded-xl border border-emerald-200
+                                                   px-4 py-2 text-sm font-semibold text-[#145c55]
+                                                   transition hover:bg-emerald-50">
+                        Ver expediente
+                    </a>
 
-                                {{ match ($student->status) {
-                    'active' => 'Activo',
-                    'graduated' => 'Egresado',
-                    default => 'Inactivo',
-                } }}
-                            </span>
-
-                        </article>
+                </article>
 
             @empty
 

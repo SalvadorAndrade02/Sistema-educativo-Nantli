@@ -1,7 +1,7 @@
 <div class="space-y-8">
 
     <div>
-        <a href="{{ route('dashboard') }}" class="text-sm font-medium text-sky-700 hover:underline">
+        <a href="{{ route('institution.dashboard') }}" class="text-sm font-semibold text-[#145c55] hover:underline">
             Volver al panel
         </a>
 
@@ -14,168 +14,196 @@
         </p>
     </div>
 
-    <div>
-        <a href="{{ route('academic.groups.study-plans') }}"
-            class="inline-flex items-center rounded-xl bg-[#15213d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e]">
+
+    {{-- Acciones principales --}}
+    <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+
+        <a href="{{ route('institution.academic.groups.study-plans') }}" class="inline-flex min-h-11 items-center justify-center
+               rounded-xl border border-[#145c55]
+               bg-white px-5 py-3 text-sm font-semibold
+               text-[#145c55] transition hover:bg-emerald-50">
             Asignar planes de estudio
         </a>
+
+        @if (!$showCreateForm)
+            <button type="button" wire:click="openCreateForm" wire:loading.attr="disabled" wire:target="openCreateForm"
+                class="inline-flex min-h-11 items-center justify-center
+                       gap-2 rounded-xl bg-[#145c55]
+                       px-5 py-3 text-sm font-semibold text-white
+                       transition hover:bg-[#0f4a43] disabled:opacity-50">
+                <span aria-hidden="true">+</span>
+                Nuevo grupo
+            </button>
+        @endif
+
     </div>
 
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    <form wire:submit="save" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-
-        <div>
-            <h2 class="text-xl font-bold">Registrar grupo</h2>
-            <p class="mt-2 text-sm text-slate-500">
-                Selecciona un ciclo en borrador y un programa activo.
-            </p>
-        </div>
-
-        <div class="grid gap-5 md:grid-cols-2">
+    @if ($showCreateForm)
+        <form wire:submit="save" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
 
             <div>
-                <label for="group-cycle" class="mb-2 block text-sm font-semibold">
-                    Ciclo académico
-                </label>
-
-                <select id="group-cycle" wire:model.change="cycleId"
-                    class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
-                    <option value="">Selecciona un ciclo</option>
-
-                    @foreach ($cycles->where('status', 'draft') as $cycle)
-                        <option value="{{ $cycle->id }}">
-                            {{ $cycle->name }} · {{ $cycle->code }}
-                        </option>
-                    @endforeach
-                </select>
-
-                @error('cycleId')
-                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                @enderror
+                <h2 class="text-xl font-bold">Registrar grupo</h2>
+                <p class="mt-2 text-sm text-slate-500">
+                    Selecciona un ciclo en borrador y un programa activo.
+                </p>
             </div>
 
-            <div>
-                <label for="group-program" class="mb-2 block text-sm font-semibold">
-                    Programa académico
-                </label>
+            <div class="grid gap-5 md:grid-cols-2">
 
-                <select id="group-program" wire:model.live="programId"
-                    class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
-                    <option value="">Selecciona una carrera</option>
+                <div>
+                    <label for="group-cycle" class="mb-2 block text-sm font-semibold">
+                        Ciclo académico
+                    </label>
 
-                    @foreach ($programs as $program)
-                        <option value="{{ $program->id }}">
-                            {{ $program->name }} ({{ $program->code }})
+                    <select id="group-cycle" wire:model.change="cycleId"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
+                        <option value="">Selecciona un ciclo</option>
+
+                        @foreach ($cycles->where('status', 'draft') as $cycle)
+                            <option value="{{ $cycle->id }}">
+                                {{ $cycle->name }} · {{ $cycle->code }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    @error('cycleId')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="group-program" class="mb-2 block text-sm font-semibold">
+                        Programa académico
+                    </label>
+
+                    <select id="group-program" wire:model.live="programId"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
+                        <option value="">Selecciona una carrera</option>
+
+                        @foreach ($programs as $program)
+                            <option value="{{ $program->id }}">
+                                {{ $program->name }} ({{ $program->code }})
+                            </option>
+                        @endforeach
+                    </select>
+
+                    @error('programId')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+
+                <div>
+                    <label for="group-semester" class="mb-2 block text-sm font-semibold">
+                        Semestre
+                    </label>
+
+                    @php
+                        $selectedProgram = $programs->firstWhere(
+                            'id',
+                            (int) $programId
+                        );
+
+                        $totalSemesters = $selectedProgram
+                            ? (int) $selectedProgram->total_semesters
+                            : 0;
+                    @endphp
+
+                    <select id="group-semester" wire:key="semester-select-{{ $programId ?: 'none' }}" wire:model="semester"
+                        @disabled(!$selectedProgram)
+                        class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 disabled:cursor-not-allowed disabled:bg-slate-100">
+                        <option value="">
+                            {{ $selectedProgram
+            ? 'Selecciona el semestre'
+            : 'Primero selecciona una carrera' }}
                         </option>
-                    @endforeach
-                </select>
 
-                @error('programId')
-                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
+                        @for ($i = 1; $i <= $totalSemesters; $i++)
+                            <option value="{{ $i }}">
+                                {{ $i }}.º semestre
+                            </option>
+                        @endfor
+                    </select>
+
+                    @error('semester')
+                        <p class="mt-2 text-sm text-red-600">
+                            {{ $message }}
+                        </p>
+                    @enderror
+                </div>
 
 
-            <div>
-                <label for="group-semester" class="mb-2 block text-sm font-semibold">
-                    Semestre
-                </label>
+                <div>
+                    <label for="group-code" class="mb-2 block text-sm font-semibold">
+                        Clave del grupo
+                    </label>
 
-                @php
-                    $selectedProgram = $programs->firstWhere(
-                        'id',
-                        (int) $programId
-                    );
+                    <input id="group-code" type="text" wire:model="code" maxlength="20" placeholder="A"
+                        class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]">
 
-                    $totalSemesters = $selectedProgram
-                        ? (int) $selectedProgram->total_semesters
-                        : 0;
-                @endphp
-
-                <select id="group-semester" wire:key="semester-select-{{ $programId ?: 'none' }}" wire:model="semester"
-                    @disabled(!$selectedProgram)
-                    class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 disabled:cursor-not-allowed disabled:bg-slate-100">
-                    <option value="">
-                        {{ $selectedProgram
-    ? 'Selecciona el semestre'
-    : 'Primero selecciona una carrera' }}
-                    </option>
-
-                    @for ($i = 1; $i <= $totalSemesters; $i++)
-                        <option value="{{ $i }}">
-                            {{ $i }}.º semestre
-                        </option>
-                    @endfor
-                </select>
-
-                @error('semester')
-                    <p class="mt-2 text-sm text-red-600">
-                        {{ $message }}
+                    <p class="mt-1 text-xs text-slate-400">
+                        Ejemplo: A, B, C o M1.
                     </p>
-                @enderror
+
+                    @error('code')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="group-shift" class="mb-2 block text-sm font-semibold">
+                        Turno
+                    </label>
+
+                    <select id="group-shift" wire:model="shift"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
+                        <option value="morning">Matutino</option>
+                        <option value="afternoon">Vespertino</option>
+                        <option value="mixed">Mixto</option>
+                    </select>
+
+                    @error('shift')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
 
 
-            <div>
-                <label for="group-code" class="mb-2 block text-sm font-semibold">
-                    Clave del grupo
-                </label>
+            <div class="flex flex-col gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
 
-                <input id="group-code" type="text" wire:model="code" maxlength="20" placeholder="A"
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-sky-600">
-
-                <p class="mt-1 text-xs text-slate-400">
-                    Ejemplo: A, B, C o M1.
+                <p class="text-sm text-slate-500">
+                    El grupo quedará asociado al ciclo seleccionado.
                 </p>
 
-                @error('code')
-                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                @enderror
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+
+                    <button type="button" wire:click="cancelCreateForm" wire:loading.attr="disabled" wire:target="save"
+                        class="inline-flex min-h-11 items-center justify-center
+                           rounded-xl border border-slate-300 bg-white
+                           px-5 py-3 text-sm font-semibold text-slate-700
+                           transition hover:bg-slate-50 disabled:opacity-50">
+                        Cancelar
+                    </button>
+
+                    <button type="submit" wire:loading.attr="disabled" wire:target="save" class="inline-flex min-h-11 items-center justify-center
+                           rounded-xl bg-[#145c55] px-6 py-3
+                           text-sm font-semibold text-white
+                           transition hover:bg-[#0f4a43]
+                           disabled:opacity-60">
+                        <span wire:loading.remove wire:target="save">
+                            Guardar grupo
+                        </span>
+
+                        <span wire:loading wire:target="save">
+                            Guardando...
+                        </span>
+                    </button>
+
+                </div>
             </div>
 
-            <div>
-                <label for="group-shift" class="mb-2 block text-sm font-semibold">
-                    Turno
-                </label>
-
-                <select id="group-shift" wire:model="shift"
-                    class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
-                    <option value="morning">Matutino</option>
-                    <option value="afternoon">Vespertino</option>
-                    <option value="mixed">Mixto</option>
-                </select>
-
-                @error('shift')
-                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-6">
-
-            <p class="text-sm text-slate-500">
-                El grupo quedará asociado al ciclo seleccionado.
-            </p>
-
-            <button type="submit" wire:loading.attr="disabled" wire:target="save"
-                class="cursor-pointer rounded-xl bg-[#15213d] px-6 py-3 font-semibold text-white transition hover:bg-[#24365e] disabled:opacity-60">
-
-                <span wire:loading.remove wire:target="save">
-                    Guardar grupo
-                </span>
-
-                <span wire:loading wire:target="save">
-                    Guardando...
-                </span>
-            </button>
-        </div>
-    </form>
-
+        </form>
+    @endif
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
         <div class="border-b border-slate-100 p-6">

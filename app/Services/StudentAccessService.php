@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Student;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class StudentAccessService
 {
@@ -12,15 +11,15 @@ class StudentAccessService
     {
         $user = auth()->user();
 
-        if (!$user) {
-            throw new HttpException(401);
-        }
+        abort_unless($user, 401);
 
         $institutionId = (int) session('institution_id');
+        $membershipId = (int) session('institution_membership_id');
 
-        abort_unless($institutionId > 0, 403);
+        abort_unless($institutionId > 0 && $membershipId > 0, 403);
 
         $hasMembership = DB::table('institution_memberships')
+            ->where('id', $membershipId)
             ->where('user_id', $user->id)
             ->where('institution_id', $institutionId)
             ->where('status', 'active')
@@ -28,9 +27,10 @@ class StudentAccessService
 
         abort_unless($hasMembership, 403);
 
-        // La autorización Spatie se evalúa dentro
-        // del contexto de la institución seleccionada.
         setPermissionsTeamId($institutionId);
+
+        $user->unsetRelation('roles');
+        $user->unsetRelation('permissions');
 
         abort_unless($user->hasRole('alumno'), 403);
 

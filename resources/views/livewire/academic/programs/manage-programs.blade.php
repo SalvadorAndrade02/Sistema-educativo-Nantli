@@ -1,7 +1,8 @@
 <div class="space-y-8">
 
     <div>
-        <a href="{{ route('dashboard') }}" class="text-sm font-medium text-sky-700 hover:underline">
+        <a href="{{ request()->routeIs('institution.*') ? route('institution.dashboard') : route('dashboard') }}"
+            class="text-sm font-semibold text-[#145c55] hover:underline">
             Volver al panel
         </a>
 
@@ -16,13 +17,7 @@
             </p>
         </div>
     </div>
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
-
+    
     <form wire:submit="save" class="space-y-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
 
         <div class="border-b border-slate-100 pb-5">
@@ -45,7 +40,7 @@
 
                 <input id="program-name" type="text" wire:model="name"
                     placeholder="Ingeniería en Sistemas Computacionales"
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-sky-600">
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]">
 
                 @error('name')
                     <p class="mt-2 text-sm text-red-600">
@@ -60,7 +55,7 @@
                 </label>
 
                 <input id="program-code" type="text" wire:model="code" placeholder="ISC"
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-sky-600">
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]">
 
                 @error('code')
                     <p class="mt-2 text-sm text-red-600">
@@ -99,7 +94,7 @@
 
             <textarea id="program-description" wire:model="description" rows="3"
                 placeholder="Descripción general del programa académico..."
-                class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-sky-600"></textarea>
+                class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]"></textarea>
 
             @error('description')
                 <p class="mt-2 text-sm text-red-600">
@@ -115,7 +110,7 @@
             </p>
 
             <button type="submit" wire:loading.attr="disabled" wire:target="save"
-                class="cursor-pointer rounded-xl bg-[#15213d] px-6 py-3 font-semibold text-white transition hover:bg-[#24365e] disabled:opacity-60">
+                class="cursor-pointer rounded-xl bg-[#145c55] px-6 py-3 font-semibold text-white transition hover:bg-[#0f4a43] disabled:opacity-60">
 
                 <span wire:loading.remove wire:target="save">
                     Guardar programa

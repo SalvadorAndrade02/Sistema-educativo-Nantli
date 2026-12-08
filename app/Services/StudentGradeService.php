@@ -203,31 +203,35 @@ class StudentGradeService
         });
     }
 
-
     public function saveBatch(
         int $assignmentId,
         int $periodId,
         array $grades
     ): int {
         if (count($grades) > 1000) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'gradeInputs' => 'Demasiadas calificaciones en una operación.',
+            throw ValidationException::withMessages([
+                'gradeInputs' =>
+                    'Demasiadas calificaciones en una operación.',
             ]);
         }
 
-        $teacher = app(TeacherAccessService::class)->currentTeacher();
+        $teacher = app(TeacherAccessService::class)
+            ->currentTeacher();
 
-        $assignment = \App\Models\TeacherAssignment::query()
+        $assignment = TeacherAssignment::query()
             ->whereKey($assignmentId)
             ->where('teacher_id', $teacher->id)
             ->whereHas(
                 'schoolGroup.academicCycle',
                 fn($query) =>
-                    $query->where('institution_id', $teacher->institution_id)
+                    $query->where(
+                        'institution_id',
+                        $teacher->institution_id
+                    )
             )
             ->firstOrFail();
 
-        return \Illuminate\Support\Facades\DB::transaction(
+        return DB::transaction(
             function () use ($assignment, $periodId, $grades) {
                 $processed = 0;
 
@@ -236,17 +240,19 @@ class StudentGradeService
                         !ctype_digit((string) $enrollmentId) ||
                         !is_string($value)
                     ) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
-                            'gradeInputs' => 'Se recibieron datos de calificación inválidos.',
+                        throw ValidationException::withMessages([
+                            'gradeInputs' =>
+                                'Se recibieron datos de calificación inválidos.',
                         ]);
                     }
 
-                    // Vacío significa "sin capturar", no cero.
-                    // No utilizamos este método para eliminar notas.
+                    // Vacío significa pendiente, no cero.
                     if (trim($value) === '') {
                         continue;
                     }
 
+                    // La validación definitiva se mantiene
+                    // en el servicio existente.
                     $this->save(
                         $assignment->id,
                         (int) $enrollmentId,
@@ -261,5 +267,6 @@ class StudentGradeService
             }
         );
     }
+
 
 }

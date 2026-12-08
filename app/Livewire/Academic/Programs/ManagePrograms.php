@@ -2,7 +2,8 @@
 
 namespace App\Livewire\Academic\Programs;
 
-use App\Models\InstitutionMembership;
+use App\Models\Institution;
+use App\Services\InstitutionAccessService;
 use App\Models\StudyProgram;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -17,39 +18,29 @@ class ManagePrograms extends Component
     public string $totalSemesters = '8';
     public string $description = '';
 
+
     private function authorizedInstitutionId(): int
     {
-        $user = auth()->user();
+        $institutionId = app(
+            InstitutionAccessService::class
+        )->authorize('academic.configure');
 
-        abort_unless($user, 401);
-
-        $institutionId = (int) session('institution_id');
-
-        abort_unless($institutionId > 0, 403);
-
-        $membership = InstitutionMembership::query()
-            ->where('user_id', $user->id)
-            ->where('institution_id', $institutionId)
+        // La implementación actual de programas
+        // todavía utiliza estructura universitaria.
+        $institution = Institution::query()
+            ->whereKey($institutionId)
             ->where('status', 'active')
-            ->whereHas('institution', function ($query) {
-                $query->where('status', 'active');
-            })
-            ->exists();
-
-        abort_unless($membership, 403);
-
-        setPermissionsTeamId($institutionId);
-
-        $user->unsetRelation('roles');
-        $user->unsetRelation('permissions');
+            ->firstOrFail();
 
         abort_unless(
-            $user->can('academic.configure'),
-            403
+            $institution->education_level === 'university',
+            403,
+            'La gestión de carreras todavía está disponible únicamente para universidades.'
         );
 
         return $institutionId;
     }
+
 
     public function save(): void
     {
@@ -118,7 +109,7 @@ class ManagePrograms extends Component
         );
 
         $this->redirectRoute(
-            'academic.programs.index',
+            'institution.academic.programs.index',
             navigate: false
         );
     }
@@ -136,8 +127,10 @@ class ManagePrograms extends Component
                     ->orderBy('name')
                     ->paginate(10),
             ]
-        )->layout('layouts.academic', [
+
+        )->layout('institution.layouts.app', [
                     'title' => 'Programas académicos',
                 ]);
+
     }
 }

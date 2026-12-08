@@ -9,6 +9,33 @@ class AcademicTemplateSeeder extends Seeder
 {
     public function run(): void
     {
+
+        // Preescolar utiliza un modelo de evaluación cualitativa.
+        // No se le asigna una escala numérica ni una nota aprobatoria.
+        AcademicTemplate::firstOrCreate(
+            ['code' => 'PRESCHOOL_DEFAULT'],
+            [
+                'name' => 'Preescolar',
+                'education_level' => 'preschool',
+                'description' =>
+                    'Plantilla inicial de evaluación cualitativa para preescolar.',
+                'version' => 1,
+                'is_active' => true,
+                'configuration' => [
+                    'periods_count' => 3,
+
+                    'assessment' => [
+                        'type' => 'qualitative',
+                        'review_required' => true,
+                    ],
+
+                    'criteria' => [
+                        'enabled' => true,
+                        'items' => [],
+                    ],
+                ],
+            ]
+        );
         $templates = [
             [
                 'code' => 'PRIMARY_DEFAULT',

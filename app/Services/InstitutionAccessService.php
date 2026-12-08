@@ -18,22 +18,38 @@ class InstitutionAccessService
             );
         }
 
-        $institutionId = (int) session('institution_id');
-
-        if ($institutionId <= 0) {
+        // El cambio obligatorio debe completarse antes
+        // de realizar cualquier operación académica.
+        if ($user->must_change_password) {
             throw new AuthorizationException(
-                'No hay una institución activa.'
+                'Debes actualizar tu contraseña antes de continuar.'
             );
         }
 
+        $institutionId = (int) session('institution_id');
+        $membershipId = (int) session(
+            'institution_membership_id'
+        );
+
+        // Exigimos el contexto completo generado
+        // por el nuevo inicio de sesión institucional.
+        if ($institutionId <= 0 || $membershipId <= 0) {
+            throw new AuthorizationException(
+                'No existe una sesión institucional válida.'
+            );
+        }
+
+        // La membresía debe coincidir exactamente
+        // con la institución, el usuario y la sesión.
         $membership = InstitutionMembership::query()
+            ->whereKey($membershipId)
             ->where('institution_id', $institutionId)
             ->where('user_id', $user->id)
             ->where('status', 'active')
             ->whereHas('institution', function ($query) {
                 $query->where('status', 'active');
             })
-            ->exists();
+            ->first();
 
         if (!$membership) {
             throw new AuthorizationException(
@@ -41,11 +57,13 @@ class InstitutionAccessService
             );
         }
 
+        // Activamos el contexto correcto de Spatie.
         setPermissionsTeamId($institutionId);
 
         $user->unsetRelation('roles');
         $user->unsetRelation('permissions');
 
+        // Ninguna acción debe ejecutarse sin permiso.
         if (!$user->can($permission)) {
             throw new AuthorizationException(
                 'No tienes permiso para esta operación.'

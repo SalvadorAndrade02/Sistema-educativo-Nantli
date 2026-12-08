@@ -1,15 +1,15 @@
 <div class="mx-auto max-w-5xl space-y-7">
 
 
-    <a href="{{ route('academic.center', ['cycle' => $selectedCycleId ?: null,]) }}"
-        class="inline-flex items-center gap-2 text-sm font-semibold text-sky-700 transition hover:text-sky-900">
+    <a href="{{ route('institution.academic.cycles.index') }}"
+        class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900">
         <span aria-hidden="true">←</span>
-        Volver al Centro académico
+        Volver a ciclos escolares
     </a>
 
 
     <header>
-        <p class="text-sm font-semibold text-sky-700">
+        <p class="text-sm font-semibold text-emerald-700">
             Gestión académica
         </p>
 
@@ -22,12 +22,6 @@
             antes de comenzar las operaciones del ciclo.
         </p>
     </header>
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
 
@@ -179,13 +173,36 @@
                     para las siguientes etapas de operación académica.
                 </p>
 
-                <button type="button" wire:click="activate" wire:confirm="¿Confirmas que deseas activar este ciclo escolar?"
-                    wire:loading.attr="disabled" wire:target="activate" @disabled(!$review['ready'] || $cycle->status !== 'draft')
-                    class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e] disabled:cursor-not-allowed disabled:opacity-40">
+                <button type="button" x-data="{ confirming: false }"
+                    x-bind:disabled="confirming || @js(!$review['ready'] || $cycle->status !== 'draft')" x-on:click="
+            if (!confirming) {
+                confirming = true;
 
-                    {{ $cycle->status === 'active'
+                window.NantliAlerts.confirm({
+                    title: 'Activar ciclo escolar',
+                    message: '¿Confirmas que la configuración académica está completa? Al activar este ciclo comenzará su operación y algunas configuraciones quedarán bloqueadas.',
+                    confirmText: 'Sí, activar ciclo',
+                    danger: false
+                }).then(async (result) => {
+                    if (result.isConfirmed) {
+                        await $wire.activate();
+                    }
+                }).finally(() => {
+                    confirming = false;
+                });
+            }
+        " wire:loading.attr="disabled" wire:target="activate" @disabled(!$review['ready'] || $cycle->status !== 'draft')
+                    class="rounded-xl bg-[#145c55] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0f4a43] disabled:cursor-not-allowed disabled:opacity-40">
+
+                    <span wire:loading.remove wire:target="activate">
+                        {{ $cycle->status === 'active'
             ? 'Ciclo activado'
             : 'Activar ciclo escolar' }}
+                    </span>
+
+                    <span wire:loading wire:target="activate">
+                        Activando ciclo...
+                    </span>
                 </button>
             </div>
 

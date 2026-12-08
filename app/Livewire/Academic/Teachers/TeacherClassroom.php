@@ -11,22 +11,35 @@ use App\Services\TeacherAccessService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
-use Livewire\WithPagination;
 use App\Services\GradePeriodLockService;
 
 class TeacherClassroom extends Component
 {
-    use WithPagination;
 
     public int $assignmentId;
-
     public string $tab = 'students';
     public string $search = '';
     public string $selectedPeriodId = '';
+    public string $gradeFilter = 'all';
 
     // Clave: ID de inscripción.
     // Valor: calificación escrita o previamente guardada.
     public array $gradeInputs = [];
+    public array $savedGradeInputs = [];
+    public bool $hasUnsavedGrades = false;
+
+    public function updatedGradeFilter(): void
+    {
+        if (
+            !in_array(
+                $this->gradeFilter,
+                ['all', 'graded', 'pending'],
+                true
+            )
+        ) {
+            $this->gradeFilter = 'all';
+        }
+    }
 
     private function authorizedAssignment(): TeacherAssignment
     {
@@ -87,6 +100,12 @@ class TeacherClassroom extends Component
     public function switchTab(string $tab): void
     {
         $this->authorizedAssignment();
+        if ($this->hasUnsavedGrades) {
+            throw ValidationException::withMessages([
+                'gradeInputs' =>
+                    'Primero guarda o descarta las calificaciones pendientes.',
+            ]);
+        }
 
         abort_unless(in_array(
             $tab,
@@ -97,14 +116,14 @@ class TeacherClassroom extends Component
         if ($this->tab !== $tab) {
             $this->tab = $tab;
             $this->search = '';
-            $this->resetPage();
             $this->resetValidation();
         }
     }
 
     public function updatedSearch(): void
     {
-        $this->resetPage();
+        // Livewire actualiza automáticamente la consulta
+        // mediante la propiedad search.
     }
 
     public function updatedSelectedPeriodId(): void
@@ -112,6 +131,15 @@ class TeacherClassroom extends Component
         $this->authorizedAssignment();
         $this->loadGradeInputs();
         $this->resetValidation();
+        $this->gradeFilter = 'all';
+    }
+
+    public function discardGradeChanges(): void
+    {
+        $this->authorizedAssignment();
+        $this->loadGradeInputs();
+        $this->resetValidation();
+        $this->dispatch('teacher-grades-synced');
     }
 
     private function loadGradeInputs(): void
@@ -120,6 +148,8 @@ class TeacherClassroom extends Component
         $cycle = $assignment->schoolGroup->academicCycle;
 
         $this->gradeInputs = [];
+        $this->savedGradeInputs = [];
+        $this->hasUnsavedGrades = false;
 
         if (
             !ctype_digit($this->selectedPeriodId) ||
@@ -158,6 +188,33 @@ class TeacherClassroom extends Component
                 '.',
                 ''
             );
+        }
+        $this->savedGradeInputs = $this->gradeInputs;
+        $this->hasUnsavedGrades = false;
+    }
+
+    public function updatedGradeInputs(): void
+    {
+        $ids = array_unique(array_merge(
+            array_keys($this->savedGradeInputs),
+            array_keys($this->gradeInputs)
+        ));
+
+        $this->hasUnsavedGrades = false;
+
+        foreach ($ids as $id) {
+            $current = trim((string) (
+                $this->gradeInputs[$id] ?? ''
+            ));
+
+            $saved = trim((string) (
+                $this->savedGradeInputs[$id] ?? ''
+            ));
+
+            if ($current !== $saved) {
+                $this->hasUnsavedGrades = true;
+                break;
+            }
         }
     }
 
@@ -223,10 +280,12 @@ class TeacherClassroom extends Component
         // Volver a consultar las notas efectivamente guardadas.
         $this->loadGradeInputs();
         $this->resetValidation();
+        $this->dispatch('teacher-grades-synced');
 
-        session()->flash(
-            'success',
-            "Se procesaron {$processed} calificaciones correctamente."
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: "Se procesaron {$processed} calificaciones correctamente."
         );
     }
 
@@ -263,9 +322,9 @@ class TeacherClassroom extends Component
         $term = trim($this->search);
 
         $baseQuery = StudentEnrollment::query()
-            ->where('school_group_id', $group->id)
-            ->where('academic_cycle_id', $cycle->id)
-            ->where('status', 'active')
+            ->where('student_enrollments.school_group_id', $group->id)
+            ->where('student_enrollments.academic_cycle_id', $cycle->id)
+            ->where('student_enrollments.status', 'active')
             ->whereHas('student', function ($query) use ($cycle, $term) {
                 $query->where(
                     'institution_id',
@@ -274,21 +333,27 @@ class TeacherClassroom extends Component
 
                 if ($term !== '') {
                     $query->where(function ($search) use ($term) {
+                        $like = "%{$term}%";
+
                         $search
                             ->where(
-                                'student_number',
+                                'students.student_number',
                                 'like',
-                                "%{$term}%"
+                                $like
                             )
-                            ->orWhereHas(
-                                'user',
-                                fn($user) =>
-                                    $user->where(
-                                        'name',
-                                        'like',
-                                        "%{$term}%"
-                                    )
-                            );
+                            ->orWhereRaw(
+                                "CONCAT_WS(' ',
+                    students.first_name,
+                    students.paternal_surname,
+                    students.maternal_surname
+                ) LIKE ?",
+                                [$like]
+                            )
+                            ->orWhereHas('user', function ($user) use ($like) {
+                                $user
+                                    ->where('name', 'like', $like)
+                                    ->orWhere('email', 'like', $like);
+                            });
                     });
                 }
             });
@@ -297,10 +362,70 @@ class TeacherClassroom extends Component
             ->whereHas('student')
             ->count();
 
+        // Calificaciones registradas en el periodo seleccionado.
+        // Se consideran únicamente las inscripciones activas
+        // que cumplen los filtros de la consulta actual.
+        $gradedStudents = 0;
+
+        if ($period) {
+            $gradedStudents = StudentGrade::query()
+                ->where('teacher_assignment_id', $assignment->id)
+                ->where('grading_period_id', $period->id)
+                ->whereIn(
+                    'student_enrollment_id',
+                    (clone $baseQuery)->select('id')
+                )
+                ->distinct()
+                ->count('student_enrollment_id');
+        }
+
+        $pendingStudents = max(
+            0,
+            $totalStudents - $gradedStudents
+        );
+
+        $gradingProgress = $totalStudents > 0
+            ? round(($gradedStudents / $totalStudents) * 100)
+            : 0;
+
+        // Aplicar el filtro únicamente en calificaciones,
+        // cuando existe un periodo seleccionado.
+        if ($this->tab === 'grades' && $period) {
+
+            $gradedEnrollmentIds = StudentGrade::query()
+                ->select('student_enrollment_id')
+                ->where('teacher_assignment_id', $assignment->id)
+                ->where('grading_period_id', $period->id);
+
+            if ($this->gradeFilter === 'graded') {
+                $baseQuery->whereIn(
+                    'student_enrollments.id',
+                    $gradedEnrollmentIds
+                );
+            }
+
+            if ($this->gradeFilter === 'pending') {
+                $baseQuery->whereNotIn(
+                    'student_enrollments.id',
+                    $gradedEnrollmentIds
+                );
+            }
+        }
+
         $students = $baseQuery
-            ->with('student.user:id,name')
-            ->orderBy('id')
-            ->paginate(25);
+            ->with('student')
+            ->join(
+                'students as s',
+                'student_enrollments.student_id',
+                '=',
+                's.id'
+            )
+            ->select('student_enrollments.*')
+            ->orderBy('s.first_name')
+            ->orderBy('s.paternal_surname')
+            ->orderBy('s.maternal_surname')
+            ->orderBy('student_enrollments.id')
+            ->get();
 
 
         return view(
@@ -315,7 +440,10 @@ class TeacherClassroom extends Component
                 'students',
                 'totalStudents',
                 'isPeriodPublished',
-                'canCaptureGrades'
+                'canCaptureGrades',
+                'gradedStudents',
+                'pendingStudents',
+                'gradingProgress',
             )
         )->layout('layouts.teacher', [
                     'title' => 'Mi salón',

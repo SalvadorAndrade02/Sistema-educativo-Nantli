@@ -2,7 +2,8 @@
 
 namespace App\Livewire\Academic\Subjects;
 
-use App\Models\InstitutionMembership;
+use App\Models\Institution;
+use App\Services\InstitutionAccessService;
 use App\Models\Subject;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -21,39 +22,27 @@ class ManageSubjects extends Component
 
     public string $search = '';
 
+
     private function authorizedInstitutionId(): int
     {
-        $user = auth()->user();
+        $institutionId = app(
+            InstitutionAccessService::class
+        )->authorize('academic.configure');
 
-        abort_unless($user, 401);
-
-        $institutionId = (int) session('institution_id');
-
-        abort_unless($institutionId > 0, 403);
-
-        $membershipExists = InstitutionMembership::query()
-            ->where('institution_id', $institutionId)
-            ->where('user_id', $user->id)
+        $institution = Institution::query()
+            ->whereKey($institutionId)
             ->where('status', 'active')
-            ->whereHas('institution', function ($query) {
-                $query->where('status', 'active');
-            })
-            ->exists();
-
-        abort_unless($membershipExists, 403);
-
-        setPermissionsTeamId($institutionId);
-
-        $user->unsetRelation('roles');
-        $user->unsetRelation('permissions');
+            ->firstOrFail();
 
         abort_unless(
-            $user->can('academic.configure'),
-            403
+            $institution->education_level === 'university',
+            403,
+            'El catálogo universitario no está disponible para este nivel educativo.'
         );
 
         return $institutionId;
     }
+
 
     public function updatedSearch(): void
     {
@@ -129,7 +118,7 @@ class ManageSubjects extends Component
         );
 
         $this->redirectRoute(
-            'academic.subjects.index',
+            'institution.academic.subjects.index',
             navigate: false
         );
     }
@@ -161,8 +150,9 @@ class ManageSubjects extends Component
             [
                 'subjects' => $subjects,
             ]
-        )->layout('layouts.academic', [
+        )->layout('institution.layouts.app', [
                     'title' => 'Asignaturas',
                 ]);
+
     }
 }

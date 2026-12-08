@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use App\Models\StudyProgram;
 use App\Models\StudyPlan;
 use App\Services\AcademicGroupService;
+use App\Models\Institution;
 
 class PrepareAcademicCycle extends Component
 {
@@ -33,9 +34,24 @@ class PrepareAcademicCycle extends Component
 
     private function institutionId(): int
     {
-        return app(InstitutionAccessService::class)
-            ->authorize('academic.configure');
+        $institutionId = app(
+            InstitutionAccessService::class
+        )->authorize('academic.configure');
+
+        $institution = Institution::query()
+            ->whereKey($institutionId)
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        abort_unless(
+            $institution->education_level === 'university',
+            403,
+            'La preparación académica todavía no está habilitada para este nivel.'
+        );
+
+        return $institutionId;
     }
+
 
     private function authorizedCycle(): AcademicCycle
     {
@@ -158,9 +174,10 @@ class PrepareAcademicCycle extends Component
 
         $this->resetPeriodForm();
 
-        session()->flash(
-            'success',
-            'Parcial registrado correctamente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Parcial registrado correctamente.'
         );
     }
 
@@ -265,9 +282,10 @@ class PrepareAcademicCycle extends Component
 
         $this->showGroupForm = false;
 
-        session()->flash(
-            'success',
-            'Grupo creado correctamente para este ciclo escolar.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Grupo creado correctamente para este ciclo escolar.'
         );
     }
 
@@ -422,7 +440,7 @@ class PrepareAcademicCycle extends Component
                 'availableSemesters',
                 'cycleGroups',
             )
-        )->layout('layouts.academic', [
+        )->layout('institution.layouts.app', [
                     'title' => 'Preparar ciclo escolar',
                 ]);
     }

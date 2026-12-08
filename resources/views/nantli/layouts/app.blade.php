@@ -12,7 +12,7 @@
 </head>
 
 <body class="min-h-screen bg-[#f5f7fb] font-sans text-slate-900 antialiased">
-
+@include('components.nantli-flash')
     @php
         $platformAdmin = request()->attributes->get('platform_admin');
         $isOwner = $platformAdmin?->role === 'owner';
@@ -47,7 +47,8 @@
                 <nav aria-label="Menú principal" class="space-y-1.5 nantli-sidebar-scroll">
 
                     <a href="{{ route('nantli.dashboard') }}"
-                        aria-current="{{ request()->routeIs('nantli.dashboard') ? 'page' : 'false' }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition
+                        aria-current="{{ request()->routeIs('nantli.dashboard') ? 'page' : 'false' }}"
+                        class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition
                        {{ request()->routeIs('nantli.dashboard') ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
                         <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                             stroke-width="1.8" aria-hidden="true">
@@ -173,21 +174,94 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-3">
-                        <div class="hidden text-right sm:block">
-                            <p class="text-sm font-semibold text-slate-700">
-                                {{ auth()->user()->name }}
-                            </p>
-                            <p class="text-xs text-slate-500">
-                                {{ $isOwner ? 'Administrador principal' : 'Equipo Nantli' }}
-                            </p>
-                        </div>
+
+                    <!-- Menú de cuenta del encabezado -->
+                    <details class="group relative">
+                        <summary
+                            class="flex cursor-pointer list-none items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15213d]"
+                            aria-label="Abrir menú de mi cuenta">
+                            <div class="hidden text-right sm:block">
+                                <p class="max-w-44 truncate text-sm font-semibold text-slate-700">
+                                    {{ auth()->user()->name }}
+                                </p>
+
+                                <p class="text-xs text-slate-500">
+                                    {{ $isOwner ? 'Administrador principal' : 'Equipo Nantli' }}
+                                </p>
+                            </div>
+
+                            <div
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 font-bold text-[#15213d]">
+                                {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
+                            </div>
+
+                            <svg width="15" height="15"
+                                class="shrink-0 text-slate-400 transition-transform group-open:rotate-180" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </summary>
 
                         <div
-                            class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 font-bold text-[#15213d]">
-                            {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
+                            class="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-xl">
+                            <div class="border-b border-slate-100 px-4 py-3">
+                                <p class="truncate text-sm font-bold text-[#15213d]">
+                                    {{ auth()->user()->name }}
+                                </p>
+
+                                <p class="mt-1 truncate text-xs text-slate-500">
+                                    {{ auth()->user()->email }}
+                                </p>
+                            </div>
+
+                            <nav aria-label="Opciones de mi cuenta" class="p-2">
+
+                                <a href="{{ route('nantli.profile.edit') }}"
+                                    class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-[#15213d]">
+                                    <svg width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                        stroke-width="1.8" aria-hidden="true">
+                                        <circle cx="12" cy="8" r="4" />
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M5 21v-2a7 7 0 0 1 14 0v2" />
+                                    </svg>
+
+                                    Mi perfil
+                                </a>
+
+                                <a href="{{ route('nantli.profile.password.edit') }}"
+                                    class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-[#15213d]">
+                                    <svg width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                        stroke-width="1.8" aria-hidden="true">
+                                        <rect x="4" y="10" width="16" height="11" rx="2" />
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M8 10V7a4 4 0 0 1 8 0v3" />
+                                    </svg>
+
+                                    Cambiar contraseña
+                                </a>
+
+                            </nav>
+
+                            <div class="border-t border-slate-100 p-2">
+                                <form method="POST" action="{{ route('nantli.logout') }}">
+                                    @csrf
+
+                                    <button type="submit"
+                                        class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50">
+                                        <svg width="19" height="19" fill="none" viewBox="0 0 24 24"
+                                            stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+                                        </svg>
+
+                                        Cerrar sesión
+                                    </button>
+                                </form>
+                            </div>
                         </div>
-                    </div>
+                    </details>
+
                 </div>
 
 

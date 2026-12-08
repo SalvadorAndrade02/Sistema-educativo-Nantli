@@ -35,7 +35,17 @@ use App\Http\Controllers\Nantli\InstitutionStatusController;
 use App\Http\Controllers\Nantli\PlatformUserController;
 use App\Http\Controllers\Nantli\Auth\PlatformPasswordController;
 use App\Http\Controllers\Nantli\PlatformAuditController;
-
+use App\Http\Controllers\Nantli\PlatformProfileController;
+use App\Http\Controllers\Institution\Auth\InstitutionLoginController;
+use App\Http\Controllers\Institution\Auth\InstitutionPasswordController;
+use App\Http\Middleware\EnsureInstitutionAccess;
+use App\Http\Controllers\Institution\InstitutionProfileController;
+use App\Http\Controllers\Institution\InstitutionSettingsController;
+use App\Livewire\Academic\Teachers\ManageTeacherAssignments;
+use App\Livewire\Academic\Students\StudentProfile;
+use App\Http\Controllers\Institution\InstitutionHomeController;
+use App\Livewire\Academic\SchoolManagementCenter;
+use App\Livewire\Academic\Groups\ManageBasicGroups;
 
 // ==========================================
 // NANTLI SOLUCIONES - CONSOLA CENTRAL
@@ -172,6 +182,28 @@ Route::prefix('nantli')
                 '/audit',
                 [PlatformAuditController::class, 'index']
             )->name('audit.index');
+
+            // Perfil personal del colaborador Nantli
+            Route::get(
+                '/profile',
+                [PlatformProfileController::class, 'edit']
+            )->name('profile.edit');
+
+            Route::patch(
+                '/profile',
+                [PlatformProfileController::class, 'update']
+            )->name('profile.update');
+
+            Route::get(
+                '/profile/password',
+                [PlatformProfileController::class, 'editPassword']
+            )->name('profile.password.edit');
+
+            Route::put(
+                '/profile/password',
+                [PlatformProfileController::class, 'updatePassword']
+            )->name('profile.password.update');
+
         });
     });
 
@@ -317,37 +349,340 @@ Route::middleware([
     )
         ->whereNumber('cycle')
         ->name('academic.grades.publications');
+
+    Route::get(
+        '/academic/grades/corrections',
+        \App\Livewire\Academic\Grades\AcademicGradeCorrections::class
+    )->name('academic.grades.corrections');
 });
 
-//Rutas docente
-Route::middleware(['auth'])
+
+/*
+|--------------------------------------------------------------------------
+| Portal Institucional
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('institucional')
+    ->name('institution.')
     ->group(function () {
-        Route::livewire(
-            '/teacher',
-            TeacherDashboard::class
-        )->name('teacher.dashboard');
+
+        Route::get(
+            '/login',
+            [InstitutionLoginController::class, 'show']
+        )->name('login');
+
+        Route::post(
+            '/login',
+            [InstitutionLoginController::class, 'store']
+        )->middleware('throttle:10,1')
+            ->name('login.store');
+
+        Route::middleware([
+            'auth',
+            EnsureInstitutionAccess::class,
+        ])->group(function () {
+            Route::get(
+                '/documentos/emitidos/{document}/descargar',
+                \App\Http\Controllers\Institution\DownloadAcademicDocumentController::class
+            )->name('documents.download');
+
+            Route::post(
+                '/logout',
+                [InstitutionLoginController::class, 'destroy']
+            )->name('logout');
+
+            Route::get(
+                '/password/change',
+                [InstitutionPasswordController::class, 'edit']
+            )->name('password.edit');
+
+            Route::post(
+                '/password/change',
+                [InstitutionPasswordController::class, 'update']
+            )->middleware('throttle:6,1')
+                ->name('password.update');
+            // Entrada institucional según el rol autenticado.
+            Route::get(
+                '/inicio',
+                InstitutionHomeController::class
+            )->name('home');
+
+            Route::get('/dashboard', function () {
+                $institution = request()->attributes->get(
+                    'current_institution'
+                );
+
+                abort_unless(
+                    request()->user()->hasRole(
+                        'administrador_institucional'
+                    ),
+                    403,
+                    'No tienes permisos para administrar esta institución.'
+                );
+
+                return view('institution.dashboard', [
+                    'institution' => $institution,
+                ]);
+            })->name('dashboard');
+
+            // Perfil personal institucional
+            Route::get(
+                '/profile',
+                [InstitutionProfileController::class, 'edit']
+            )->name('profile.edit');
+
+            Route::patch(
+                '/profile',
+                [InstitutionProfileController::class, 'update']
+            )->name('profile.update');
+
+            // Seguridad personal
+            Route::get(
+                '/profile/password',
+                [InstitutionProfileController::class, 'editPassword']
+            )->name('profile.password.edit');
+
+            Route::put(
+                '/profile/password',
+                [InstitutionProfileController::class, 'updatePassword']
+            )->middleware('throttle:6,1')
+                ->name('profile.password.update');
+
+            // ==========================================
+            // MI INSTITUCIÓN
+            // ==========================================
+    
+            Route::get(
+                '/settings',
+                [InstitutionSettingsController::class, 'show']
+            )->name('settings.show');
+
+            Route::post(
+                '/settings/logo',
+                [InstitutionSettingsController::class, 'updateLogo']
+            )->middleware('throttle:10,1')
+                ->name('settings.logo.update');
+
+            Route::delete(
+                '/settings/logo',
+                [InstitutionSettingsController::class, 'removeLogo']
+            )->name('settings.logo.remove');
+
+            /*
+            |--------------------------------------------------------------------------
+            | Gestión académica institucional
+            |--------------------------------------------------------------------------
+            */
+            // Centro de Gestión Escolar institucional.
+            Route::get(
+                '/academic/gestion',
+                SchoolManagementCenter::class
+            )->name('academic.management');
+
+            Route::livewire(
+                '/academic/cycles',
+                ManageAcademicCycles::class
+            )->name('academic.cycles.index');
+
+            Route::livewire(
+                '/academic/cycles/{cycle}/prepare',
+                PrepareAcademicCycle::class
+            )->whereNumber('cycle')
+                ->name('academic.cycles.prepare');
+
+            // Revisión y activación de ciclos escolares
+            Route::livewire(
+                '/academic/cycles/activation',
+                ActivateCycle::class
+            )->name('academic.cycles.activation');
+
+            // Programas académicos institucionales
+            Route::livewire(
+                '/academic/programs',
+                ManagePrograms::class
+            )->name('academic.programs.index');
+
+            // Reglas de evaluación institucionales
+            Route::livewire(
+                '/academic/grading/policy',
+                ManageGradingPolicy::class
+            )->name('academic.grading.policy');
+
+            // Catálogo institucional de asignaturas
+            Route::livewire(
+                '/academic/subjects',
+                ManageSubjects::class
+            )->name('academic.subjects.index');
+
+            // Planes de estudio institucionales
+            Route::livewire(
+                '/academic/study-plans',
+                ManageStudyPlans::class
+            )->name('academic.study-plans.index');
+
+            // Administración de grupos escolares
+            Route::livewire(
+                '/academic/groups',
+                ManageGroups::class
+            )->name('academic.groups.index');
+
+            // Asignación de planes a grupos
+            Route::livewire(
+                '/academic/groups/study-plans',
+                AssignStudyPlan::class
+            )->name('academic.groups.study-plans');
+
+            // Administración institucional de docentes
+            Route::livewire(
+                '/academic/teachers',
+                ManageTeachers::class
+            )->name('academic.teachers.index');
+
+            // Asignación académica de docentes
+            Route::livewire(
+                '/academic/teachers/assignments',
+                ManageTeacherAssignments::class
+            )->name('academic.teachers.assignments');
+
+            Route::livewire(
+                '/academic/students',
+                ManageStudents::class
+            )->name('academic.students.index');
+
+            Route::livewire(
+                '/academic/enrollments',
+                ManageEnrollments::class
+            )->name('academic.enrollments.index');
+
+            Route::livewire(
+                '/academic/students/{student}',
+                StudentProfile::class
+            )->whereNumber('student')
+                ->name('academic.students.show');
+
+            Route::livewire(
+                '/academic/guardians',
+                ManageGuardians::class
+            )->name('academic.guardians.index');
+
+            Route::get(
+                '/documentos/solicitudes',
+                \App\Livewire\Institution\AcademicDocumentRequests::class
+            )->name('documents.requests');
+
+            Route::get(
+                '/documentos/solicitudes/{documentRequest}',
+                \App\Livewire\Institution\AcademicDocumentRequestDetail::class
+            )->name('documents.requests.show');
+
+            // ==========================================
+            // PORTAL INSTITUCIONAL DEL DOCENTE
+            // ==========================================
+    
+            Route::livewire(
+                '/docente',
+                TeacherDashboard::class
+            )->name('teacher.dashboard');
+
+            Route::livewire(
+                '/docente/clases/{assignment}',
+                TeacherClassroom::class
+            )
+                ->whereNumber('assignment')
+                ->name('teacher.classroom');
+
+            Route::livewire(
+                '/docente/clases/{assignment}/calificaciones',
+                TeacherGradebook::class
+            )
+                ->whereNumber('assignment')
+                ->name('teacher.grades');
+
+            // Portal institucional del alumno.
+            Route::get(
+                '/alumno',
+                \App\Livewire\Students\StudentDashboard::class
+            )->name('student.dashboard');
+
+            // Portal institucional familiar.
+            Route::get(
+                '/familiar',
+                \App\Livewire\Guardians\GuardianDashboard::class
+            )->name('guardian.dashboard');
+
+            Route::get(
+                '/academic/cycles/{cycle}/grades/publications',
+                \App\Livewire\Academic\Grades\PublishGrades::class
+            )->name('academic.grades.publications');
+            Route::get(
+                '/academic/grades/corrections',
+                \App\Livewire\Academic\Grades\AcademicGradeCorrections::class
+            )->name('academic.grades.corrections');
+
+            Route::get(
+                '/alumno/boleta/{enrollment}',
+                \App\Livewire\Students\StudentReportCard::class
+            )->name('student.report-card');
+
+            Route::get(
+                '/alumno/kardex',
+                \App\Livewire\Students\StudentTranscript::class
+            )->name('student.transcript');
+
+            Route::get(
+                '/alumno/documentos/solicitudes',
+                \App\Livewire\Students\StudentDocumentRequests::class
+            )->name('student.document-requests');
+
+            Route::get(
+                '/academic/groups/basic',
+                ManageBasicGroups::class
+            )->name('academic.groups.basic');
+
+        });
     });
 
-Route::livewire(
-    '/teacher/classes/{assignment}',
-    TeacherClassroom::class
-)
-    ->whereNumber('assignment')
-    ->name('teacher.classroom');
 
-Route::livewire(
-    '/teacher/classes/{assignment}/grades',
-    TeacherGradebook::class
-)
-    ->whereNumber('assignment')
-    ->name('teacher.grades');
+// Compatibilidad temporal con enlaces del portal anterior.
+Route::middleware([
+    'auth',
+    EnsureInstitutionAccess::class,
+])->group(function () {
+
+    Route::get('/teacher', function () {
+        return redirect()->route('institution.teacher.dashboard');
+    })->name('teacher.dashboard');
+
+    Route::get('/teacher/classes/{assignment}', function (int $assignment) {
+        return redirect()->route(
+            'institution.teacher.classroom',
+            ['assignment' => $assignment]
+        );
+    })
+        ->whereNumber('assignment')
+        ->name('teacher.classroom');
+
+    Route::get('/teacher/classes/{assignment}/grades', function (int $assignment) {
+        return redirect()->route(
+            'institution.teacher.grades',
+            ['assignment' => $assignment]
+        );
+    })
+        ->whereNumber('assignment')
+        ->name('teacher.grades');
+
+});
 
 Route::post('/logout', [
     LoginController::class,
     'destroy',
 ])->middleware('auth')->name('logout');
 
-Route::livewire(
-    '/guardian',
-    GuardianDashboard::class
-)->name('guardian.dashboard');
+// Compatibilidad temporal del antiguo portal familiar.
+Route::middleware([
+    'auth',
+    EnsureInstitutionAccess::class,
+])->get('/guardian', function () {
+    return redirect()->route('institution.home');
+})->name('guardian.dashboard');

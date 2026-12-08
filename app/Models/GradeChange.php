@@ -15,6 +15,8 @@ class GradeChange extends Model
         'new_grade',
         'changed_by',
         'changed_at',
+        'change_type',
+        'reason',
     ];
 
     protected function casts(): array

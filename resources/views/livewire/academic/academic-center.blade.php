@@ -28,6 +28,110 @@
     </header>
 
 
+    {{-- Accesos rápidos a operaciones escolares --}}
+    @php
+        $quickActions = [
+            [
+                'title' => 'Registrar estudiantes',
+                'description' => 'Da de alta alumnos y consulta sus expedientes.',
+                'route' => 'academic.students.index',
+                'alternative' => 'institution.academic.students.index',
+                'label' => 'Gestionar estudiantes',
+            ],
+            [
+                'title' => 'Vincular familiares',
+                'description' => 'Administra padres, madres y tutores.',
+                'route' => 'academic.guardians.index',
+                'alternative' => 'institution.academic.guardians.index',
+                'label' => 'Gestionar familiares',
+            ],
+            [
+                'title' => 'Asignar docentes',
+                'description' => 'Relaciona profesores con grupos y materias.',
+                'route' => 'academic.teachers.assignments',
+                'alternative' => 'institution.academic.teachers.assignments',
+                'label' => 'Ver asignaciones',
+            ],
+            [
+                'title' => 'Inscribir estudiantes',
+                'description' => 'Asigna alumnos a los grupos del ciclo escolar.',
+                'route' => 'academic.enrollments.index',
+                'alternative' => 'institution.academic.enrollments.index',
+                'label' => 'Ver inscripciones',
+            ],
+            [
+                'title' => 'Corregir calificaciones',
+                'description' => 'Gestiona correcciones autorizadas de notas.',
+                'route' => 'institution.academic.grades.corrections',
+                'alternative' => 'academic.grades.corrections',
+                'label' => 'Abrir correcciones',
+                'permission' => 'grades.correct',
+            ],
+            [
+                'title' => 'Solicitudes de documentos',
+                'description' => 'Revisa solicitudes de boletas y kardex.',
+                'route' => 'institution.documents.requests',
+                'alternative' => 'documents.requests',
+                'label' => 'Ver solicitudes',
+                'permission' => 'documents.review',
+            ],
+        ];
+    @endphp
+
+    <section aria-labelledby="quick-actions-title" class="space-y-5">
+        <div>
+            <p class="text-sm font-semibold text-[#145c55]">
+                Accesos rápidos
+            </p>
+
+            <h2 id="quick-actions-title" class="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+                ¿Qué necesitas hacer hoy?
+            </h2>
+
+            <p class="mt-2 text-sm text-slate-500">
+                Encuentra las tareas escolares más frecuentes desde un solo lugar.
+            </p>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            @foreach ($quickActions as $action)
+                @php
+                    $destination = null;
+
+                    if (\Illuminate\Support\Facades\Route::has($action['route'])) {
+                        $destination = $action['route'];
+                    } elseif (\Illuminate\Support\Facades\Route::has($action['alternative'])) {
+                        $destination = $action['alternative'];
+                    }
+
+                    $authorized = !isset($action['permission'])
+                        || auth()->user()?->can($action['permission']);
+                @endphp
+
+                @if ($destination && $authorized)
+                    <a href="{{ route($destination) }}"
+                        class="group flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#145c55]/40 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#145c55]">
+
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900 transition group-hover:text-[#145c55]">
+                                {{ $action['title'] }}
+                            </h3>
+
+                            <p class="mt-2 text-sm leading-6 text-slate-500">
+                                {{ $action['description'] }}
+                            </p>
+                        </div>
+
+                        <span class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#145c55]">
+                            {{ $action['label'] }}
+                            <span aria-hidden="true">→</span>
+                        </span>
+                    </a>
+                @endif
+            @endforeach
+        </div>
+    </section>
+
     {{-- Selección de ciclo --}}
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
 

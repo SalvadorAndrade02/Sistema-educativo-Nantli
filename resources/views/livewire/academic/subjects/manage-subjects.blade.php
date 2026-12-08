@@ -1,7 +1,7 @@
 <div class="space-y-8">
 
     <div>
-        <a href="{{ route('dashboard') }}" class="text-sm font-medium text-sky-700 hover:underline">
+        <a href="{{ route('institution.dashboard') }}" class="text-sm font-semibold text-[#145c55] hover:underline">
             Volver al panel
         </a>
 
@@ -14,12 +14,6 @@
             en tu institución.
         </p>
     </div>
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
 
     <form wire:submit="save" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
 
@@ -42,7 +36,7 @@
                 </label>
 
                 <input id="subject-code" type="text" wire:model="code" maxlength="50" placeholder="PROG-101"
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-sky-600">
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]">
 
                 @error('code')
                     <p class="mt-2 text-sm text-red-600">
@@ -57,7 +51,7 @@
                 </label>
 
                 <input id="subject-name" type="text" wire:model="name" maxlength="180" placeholder="Programación I"
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-sky-600">
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]">
 
                 @error('name')
                     <p class="mt-2 text-sm text-red-600">
@@ -75,7 +69,7 @@
 
             <textarea id="subject-description" wire:model="description" rows="3"
                 placeholder="Descripción general de la materia..."
-                class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-sky-600"></textarea>
+                class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]"></textarea>
 
             @error('description')
                 <p class="mt-2 text-sm text-red-600">
@@ -91,7 +85,7 @@
             </p>
 
             <button type="submit" wire:loading.attr="disabled" wire:target="save"
-                class="cursor-pointer rounded-xl bg-[#15213d] px-6 py-3 font-semibold text-white transition hover:bg-[#24365e] disabled:opacity-60">
+                class="cursor-pointer rounded-xl bg-[#145c55] px-6 py-3 font-semibold text-white transition hover:bg-[#0f4a43] disabled:opacity-60">
 
                 <span wire:loading.remove wire:target="save">
                     Guardar asignatura
@@ -123,7 +117,7 @@
 
                 <input id="subject-search" type="search" wire:model.live.debounce.350ms="search"
                     placeholder="Buscar asignatura..."
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-sky-600 sm:max-w-sm">
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-[#145c55] sm:max-w-sm">
             </div>
         </div>
 

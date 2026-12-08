@@ -25,17 +25,20 @@ class GradingPolicyService
             $initialSetup = $cycle->status === 'active'
                 && !$cycle->gradingPolicy()->exists();
 
-            if ($cycle->status !== 'draft' && !$initialSetup) {
+
+            if ($cycle->status !== 'draft') {
                 throw ValidationException::withMessages([
                     'selectedCycleId' =>
-                        'Solo puedes configurar ciclos en borrador.',
+                        'Las reglas de evaluación solo pueden '
+                        . 'modificarse mientras el ciclo esté en preparación.',
                 ]);
             }
+
 
             $periodIds = $cycle->gradingPeriods()
                 ->orderBy('id')
                 ->pluck('id')
-                ->map(fn($id) => (string) $id)
+                ->map(fn($id) => (int) $id)
                 ->all();
 
             $configuration = $cycle->configuration ?? [];
@@ -53,6 +56,7 @@ class GradingPolicyService
 
             if (
                 $expectedCount < 1 ||
+                $expectedCount > 6 ||
                 count($periodIds) !== $expectedCount
             ) {
                 throw ValidationException::withMessages([
@@ -78,14 +82,31 @@ class GradingPolicyService
                 ]);
             }
 
+
             $decimalPlaces = (int) $input['decimal_places'];
 
             $precision = function (string $value) use ($decimalPlaces): bool {
-                $parts = explode('.', $value, 2);
 
-                return !isset($parts[1]) ||
-                    strlen($parts[1]) <= $decimalPlaces;
+                // Eliminar únicamente ceros decimales
+                // que no aportan precisión.
+                $normalized = rtrim($value, '0');
+
+                if (str_contains($normalized, '.')) {
+                    $normalized = rtrim($normalized, '.');
+                }
+
+                // Para números enteros terminados en cero,
+                // conservamos el valor original.
+                if (!str_contains($value, '.')) {
+                    $normalized = $value;
+                }
+
+                $parts = explode('.', $normalized, 2);
+
+                return !isset($parts[1])
+                    || strlen($parts[1]) <= $decimalPlaces;
             };
+
 
             foreach ([
                 'minimum_grade',
@@ -104,12 +125,12 @@ class GradingPolicyService
             $weights = $input['period_weights'];
 
             $receivedIds = array_map(
-                'strval',
+                'intval',
                 array_keys($weights)
             );
 
-            sort($receivedIds);
-            sort($periodIds);
+            sort($receivedIds, SORT_NUMERIC);
+            sort($periodIds, SORT_NUMERIC);
 
             if ($receivedIds !== $periodIds) {
                 throw ValidationException::withMessages([

@@ -6,6 +6,7 @@ use App\Models\AcademicCycle;
 use App\Services\GradingPolicyService;
 use App\Services\InstitutionAccessService;
 use Livewire\Component;
+use App\Models\Institution;
 
 class ManageGradingPolicy extends Component
 {
@@ -18,11 +19,27 @@ class ManageGradingPolicy extends Component
 
     public array $periodWeights = [];
 
+
     private function institutionId(): int
     {
-        return app(InstitutionAccessService::class)
-            ->authorize('academic.configure');
+        $institutionId = app(
+            InstitutionAccessService::class
+        )->authorize('academic.configure');
+
+        $institution = Institution::query()
+            ->whereKey($institutionId)
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        abort_unless(
+            $institution->education_level === 'university',
+            403,
+            'Esta configuración todavía está disponible únicamente para universidades.'
+        );
+
+        return $institutionId;
     }
+
 
     private function selectedCycle(): ?AcademicCycle
     {
@@ -134,6 +151,11 @@ class ManageGradingPolicy extends Component
         $cycle = $this->selectedCycle();
 
         abort_unless($cycle, 404);
+        abort_unless(
+            $cycle->status === 'draft',
+            403,
+            'Las reglas de un ciclo activo son de solo lectura.'
+        );
 
         $data = $this->validate([
             'minimumGrade' => [
@@ -181,9 +203,10 @@ class ManageGradingPolicy extends Component
 
         $this->resetValidation();
 
-        session()->flash(
-            'success',
-            'Las reglas de evaluación se guardaron correctamente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Las reglas de evaluación se guardaron correctamente.'
         );
     }
 
@@ -201,18 +224,12 @@ class ManageGradingPolicy extends Component
         $cycle = $this->selectedCycle();
 
         $canEditPolicy = $cycle
-            && (
-                $cycle->status === 'draft'
-                || (
-                    $cycle->status === 'active'
-                    && !$cycle->gradingPolicy
-                )
-            );
+            && $cycle->status === 'draft';
 
         return view(
             'livewire.academic.grading.manage-grading-policy',
             compact('cycles', 'cycle', 'canEditPolicy')
-        )->layout('layouts.academic', [
+        )->layout('institution.layouts.app', [
                     'title' => 'Reglas de evaluación',
                 ]);
     }

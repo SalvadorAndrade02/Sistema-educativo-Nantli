@@ -1,15 +1,15 @@
 <div class="mx-auto max-w-6xl space-y-7">
 
     <header class="space-y-3">
-        <a href="{{ route('academic.center', [
-    'cycle' => $cycle->id
-]) }}" class="text-sm font-semibold text-sky-700 hover:underline">
+        <a href="{{ request()->routeIs('institution.*')
+    ? route('institution.academic.cycles.index')
+    : route('academic.cycles.index') }}" class="text-sm font-semibold text-emerald-700 hover:underline">
             ← Volver al Centro académico
         </a>
 
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <p class="text-sm font-semibold text-sky-700">
+                <p class="text-sm font-semibold text-emerald-700">
                     Preparación académica
                 </p>
 
@@ -28,14 +28,6 @@
             </span>
         </div>
     </header>
-
-
-    @if (session()->has('success'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
-
 
     <section class="grid gap-3 sm:grid-cols-3">
         <div class="rounded-2xl border border-slate-200 bg-white p-5">
@@ -107,7 +99,7 @@
                         !$showPeriodForm
                     )
                     <button type="button" wire:click="openPeriodForm"
-                        class="rounded-xl bg-[#15213d] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#24365e]">
+                        class="rounded-xl bg-[#145c55] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0f4a43]">
 
                         + Agregar parcial
                     </button>
@@ -266,7 +258,7 @@
                             @enderror
                         </div>
                     </div>
-                    <div class="rounded-xl bg-sky-50 p-4 text-sm text-sky-800">
+                    <div class="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
                         Las fechas de captura deben encontrarse dentro
                         de las fechas del parcial.
                         Los periodos no pueden superponerse.
@@ -277,7 +269,7 @@
                             Cancelar
                         </button>
                         <button type="submit" wire:loading.attr="disabled" wire:target="savePeriod"
-                            class="rounded-xl bg-[#15213d] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
+                            class="rounded-xl bg-[#145c55] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
                             Guardar parcial
                         </button>
                     </div>
@@ -320,7 +312,7 @@
                         !$showGroupForm
                     )
                     <button type="button" wire:click="openGroupForm"
-                        class="rounded-xl bg-[#15213d] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#24365e]">
+                        class="rounded-xl bg-[#145c55] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0f4a43]">
                         + Crear grupo
                     </button>
                 @endif
@@ -338,7 +330,7 @@
                                     <div class="flex items-start justify-between gap-3">
 
                                         <div>
-                                            <p class="text-xs font-semibold uppercase tracking-wide text-sky-700">
+                                            <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">
                                                 {{ $schoolGroup->studyProgram->name }}
                                             </p>
 
@@ -521,7 +513,7 @@
 
                     </div>
 
-                    <div class="rounded-xl bg-sky-50 p-4 text-sm text-sky-800">
+                    <div class="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
                         El grupo se vinculará únicamente al ciclo
                         {{ $cycle->code }}.
                         No se copiarán inscripciones ni calificaciones.
@@ -535,7 +527,7 @@
                         </button>
 
                         <button type="submit" wire:loading.attr="disabled" wire:target="saveGroup"
-                            class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
+                            class="rounded-xl bg-[#145c55] px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
                             Crear grupo
                         </button>
 
@@ -604,7 +596,7 @@
 
                     @if ($cycle->status === 'draft')
                         <a href="{{ route($step['route'], $step['params']) }}"
-                            class="inline-flex justify-center rounded-xl border border-[#15213d] px-4 py-2.5 text-sm font-semibold text-[#15213d] transition hover:bg-slate-50">
+                            class="inline-flex justify-center rounded-xl border border-[#145c55] px-4 py-2.5 text-sm font-semibold text-[#145c55] transition hover:bg-slate-50">
                             {{ $step['ready'] ? 'Revisar' : 'Configurar' }}
                         </a>
                     @endif
@@ -615,19 +607,48 @@
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">
+                    Reglas de evaluación
+                </h2>
+
+                <p class="mt-2 max-w-xl text-sm leading-6 text-slate-500">
+                    Configura la escala de calificaciones,
+                    la nota aprobatoria y los porcentajes
+                    de los parciales de este ciclo.
+                </p>
+            </div>
+
+            <a href="{{ route('institution.academic.grading.policy', ['cycle' => $cycle->id]) }}"
+                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#145c55] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0f4a43]">
+                Configurar evaluación
+            </a>
+        </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+
         <h2 class="text-lg font-bold text-slate-900">
             Activación del ciclo
         </h2>
 
         <p class="mt-2 text-sm text-slate-500">
-            El sistema verificará la estructura académica
-            y las reglas de evaluación antes de activarlo.
+            El sistema verificará la estructura académica,
+            los periodos y las reglas de evaluación
+            antes de permitir la activación.
         </p>
 
-        <a href="{{ route('academic.cycles.activation', ['cycle' => $cycle->id,]) }}"
-            class="mt-5 inline-flex rounded-xl bg-[#15213d] px-5 py-3 text-sm font-semibold text-white hover:bg-[#24365e]">
-            {{ $cycle->status === 'active' ? 'Consultar estado' : 'Revisar requisitos de activación' }}
+        <a href="{{ route('institution.academic.cycles.activation', ['cycle' => $cycle->id]) }}"
+            class="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#145c55] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0f4a43]">
+            {{ $cycle->status === 'active'
+    ? 'Consultar estado'
+    : 'Revisar requisitos de activación' }}
         </a>
+
     </section>
+
+
 
 </div>

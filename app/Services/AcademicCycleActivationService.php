@@ -26,6 +26,22 @@ class AcademicCycleActivationService
             $errors[] = 'La fecha de cierre es anterior al inicio.';
         }
 
+        // En esta etapa se permite un solo ciclo activo
+        // por institución.
+        if ($cycle->status === 'draft') {
+            $anotherActiveCycle = AcademicCycle::query()
+                ->where('institution_id', $cycle->institution_id)
+                ->where('status', 'active')
+                ->whereKeyNot($cycle->id)
+                ->exists();
+
+            if ($anotherActiveCycle) {
+                $errors[] =
+                    'Ya existe otro ciclo escolar activo '
+                    . 'en esta institución.';
+            }
+        }
+
         $configuration = $cycle->configuration ?? [];
 
         if (is_string($configuration)) {
@@ -49,6 +65,22 @@ class AcademicCycleActivationService
                 $expectedPeriods,
                 $actualPeriods
             );
+        }
+
+        // Verificar que existan exactamente las posiciones
+        // esperadas: 1, 2, 3... sin saltos ni duplicados.
+        if ($expectedPeriods >= 1 && $expectedPeriods <= 6) {
+            $positions = $cycle->gradingPeriods()
+                ->orderBy('position')
+                ->pluck('position')
+                ->map(fn($position) => (int) $position)
+                ->all();
+
+            if ($positions !== range(1, $expectedPeriods)) {
+                $errors[] =
+                    'Los parciales deben tener posiciones consecutivas '
+                    . 'desde 1 hasta ' . $expectedPeriods . '.';
+            }
         }
 
         $groups = SchoolGroup::query()
@@ -122,15 +154,19 @@ class AcademicCycleActivationService
         } else {
             $periodIds = $cycle->gradingPeriods()
                 ->pluck('id')
-                ->map(fn($id) => (string) $id)
+                ->map(fn($id) => (int) $id)
                 ->sort()
                 ->values()
                 ->all();
 
             $weights = $policy->period_weights ?? [];
-            $weightIds = array_map('strval', array_keys($weights));
 
-            sort($weightIds);
+            $weightIds = array_map(
+                'intval',
+                array_keys($weights)
+            );
+
+            sort($weightIds, SORT_NUMERIC);
 
             if (
                 $periodIds !== $weightIds ||
@@ -150,30 +186,59 @@ class AcademicCycleActivationService
         ];
     }
 
+
     public function activate(
         int $cycleId,
         int $institutionId
     ): void {
         DB::transaction(function () use ($cycleId, $institutionId) {
-            $cycle = AcademicCycle::query()
-                ->whereKey($cycleId)
-                ->where('institution_id', $institutionId)
+
+            // Serializa las activaciones de esta institución.
+            $institution = \App\Models\Institution::query()
+                ->whereKey($institutionId)
+                ->where('status', 'active')
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // Nunca aceptar un ciclo de otra institución.
+            $cycle = AcademicCycle::query()
+                ->whereKey($cycleId)
+                ->where('institution_id', $institution->id)
+                ->where('education_level', 'university')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Revisar nuevamente todos los requisitos
+            // dentro de la transacción.
             $review = $this->review($cycle);
 
             if (!$review['ready']) {
                 throw ValidationException::withMessages([
-                    'activation' => implode(
-                        ' ',
-                        $review['errors']
-                    ),
+                    'activation' => implode(' ', $review['errors']),
                 ]);
             }
-            $cycle->update([
+
+            // Protección adicional contra otro ciclo activo.
+            $anotherActiveCycle = AcademicCycle::query()
+                ->where('institution_id', $institutionId)
+                ->where('status', 'active')
+                ->whereKeyNot($cycle->id)
+                ->exists();
+
+            if ($anotherActiveCycle) {
+                throw ValidationException::withMessages([
+                    'activation' =>
+                        'Ya existe otro ciclo escolar activo. '
+                        . 'Debes cerrarlo antes de activar uno nuevo.',
+                ]);
+            }
+
+            $cycle->forceFill([
                 'status' => 'active',
-            ]);
-        });
+                'activated_at' => now(),
+            ])->save();
+
+        }, 3);
     }
+
 }

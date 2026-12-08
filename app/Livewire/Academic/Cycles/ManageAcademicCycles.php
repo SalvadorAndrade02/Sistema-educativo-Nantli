@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 use App\Models\AcademicTemplate;
+use App\Models\Institution;
 
 class ManageAcademicCycles extends Component
 {
@@ -25,9 +26,60 @@ class ManageAcademicCycles extends Component
             ->authorize('academic.configure');
     }
 
+
+    private function currentInstitution(): Institution
+    {
+        $institutionId = $this->institutionId();
+
+        $institution = Institution::query()
+            ->whereKey($institutionId)
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        abort_unless(
+            array_key_exists(
+                $institution->education_level,
+                config('education_levels', [])
+            ),
+            403,
+            'El nivel educativo no está configurado.'
+        );
+
+        return $institution;
+    }
+
+    private function academicTemplate(Institution $institution): AcademicTemplate
+    {
+        $codes = [
+            'preschool' => 'PRESCHOOL_DEFAULT',
+            'primary' => 'PRIMARY_DEFAULT',
+            'secondary' => 'SECONDARY_DEFAULT',
+            'high_school' => 'HIGH_SCHOOL_DEFAULT',
+            'university' => 'UNIVERSITY_DEFAULT',
+        ];
+
+        $code = $codes[$institution->education_level] ?? null;
+
+        abort_unless($code !== null, 403);
+
+        return AcademicTemplate::query()
+            ->where('code', $code)
+            ->where('education_level', $institution->education_level)
+            ->where('is_active', true)
+            ->firstOrFail();
+    }
+
+    private function supportsCyclePreparation(Institution $institution): bool
+    {
+        return $institution->education_level === 'university';
+    }
+
+
+
     public function openCreateForm(): void
     {
-        $this->institutionId();
+        $institution = $this->currentInstitution();
+        $template = $this->academicTemplate($institution);
 
         $this->reset([
             'name',
@@ -36,7 +88,9 @@ class ManageAcademicCycles extends Component
             'endsAt',
         ]);
 
-        $this->periodsCount = '3';
+        $this->periodsCount = $institution->education_level === 'university'
+            ? '3'
+            : (string) ($template->configuration['periods_count'] ?? 3);
         $this->resetValidation();
 
         $this->showCreateForm = true;
@@ -44,7 +98,7 @@ class ManageAcademicCycles extends Component
 
     public function cancelCreateForm(): void
     {
-        $this->institutionId();
+        $this->currentInstitution();
 
         $this->showCreateForm = false;
         $this->resetValidation();
@@ -52,7 +106,8 @@ class ManageAcademicCycles extends Component
 
     public function createCycle()
     {
-        $institutionId = $this->institutionId();
+        $institution = $this->currentInstitution();
+        $institutionId = (int) $institution->id;
 
         $this->name = trim($this->name);
         $this->code = strtoupper(trim($this->code));
@@ -99,12 +154,9 @@ class ManageAcademicCycles extends Component
         ]);
 
 
-        $template = AcademicTemplate::query()
-            ->where('code', 'UNIVERSITY_DEFAULT')
-            ->where('is_active', true)
-            ->firstOrFail();
+        $template = $this->academicTemplate($institution);
 
-        $cycle = DB::transaction(function () use ($institutionId, $validated, $template) {
+        $cycle = DB::transaction(function () use ($institutionId, $institution, $validated, $template) {
             // Tomamos los parámetros de la plantilla oficial
             // y personalizamos la cantidad de parciales.
             $configuration = array_merge(
@@ -125,7 +177,7 @@ class ManageAcademicCycles extends Component
             $cycle->name = $validated['name'];
             $cycle->code = $validated['code'];
 
-            $cycle->education_level = 'university';
+            $cycle->education_level = $institution->education_level;
 
             $cycle->starts_at = $validated['startsAt'];
             $cycle->ends_at = $validated['endsAt'];
@@ -140,21 +192,41 @@ class ManageAcademicCycles extends Component
             return $cycle;
         });
 
+        // Universidad: redirigir a la preparación del ciclo.
+        if ($this->supportsCyclePreparation($institution)) {
+            session()->flash('nantli_alert', [
+                'type' => 'success',
+                'message' => 'Ciclo escolar creado. Continúa con su configuración.',
+            ]);
 
-        session()->flash(
-            'success',
-            'Ciclo escolar creado. Continúa con su configuración.'
+            return redirect()->route(
+                'institution.academic.cycles.prepare',
+                ['cycle' => $cycle->id]
+            );
+        }
+
+        // Educación básica y preparatoria:
+        // conservar el listado y notificar sin redirigir.
+        $this->showCreateForm = false;
+
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'El ciclo escolar se registró correctamente.'
         );
 
-        return redirect()->route('academic.cycles.prepare', [
-            'cycle' => $cycle->id,
-        ]);
+        return null;
     }
+
 
     public function render()
     {
-        $institutionId = $this->institutionId();
+        // Obtener la institución activa y validar permisos.
+        $institution = $this->currentInstitution();
 
+        $institutionId = (int) $institution->id;
+
+        // Mostrar únicamente los ciclos de esta institución.
         $cycles = AcademicCycle::query()
             ->where('institution_id', $institutionId)
             ->orderByDesc('starts_at')
@@ -163,9 +235,10 @@ class ManageAcademicCycles extends Component
 
         return view(
             'livewire.academic.cycles.manage-academic-cycles',
-            compact('cycles')
-        )->layout('layouts.academic', [
+            compact('cycles', 'institution')
+        )->layout('institution.layouts.app', [
                     'title' => 'Ciclos escolares',
                 ]);
     }
+
 }

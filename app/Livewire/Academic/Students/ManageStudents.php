@@ -16,6 +16,12 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Spatie\Permission\Models\Role;
+use App\Models\Institution;
+use App\Services\StudentNumberService;
+use App\Models\StudentGuardian;
+use App\Models\GuardianProfile;
+use App\Services\GuardianDirectoryService;
+use Livewire\Attributes\Locked;
 
 class ManageStudents extends Component
 {
@@ -23,20 +29,57 @@ class ManageStudents extends Component
 
     public string $search = '';
     public string $statusFilter = 'all';
-
-    public string $name = '';
-    public string $studentNumber = '';
+    public string $firstName = '';
+    public string $paternalSurname = '';
+    public string $maternalSurname = '';
+    public string $curp = '';
+    public string $username = '';
     public string $email = '';
     public string $password = '';
     public string $password_confirmation = '';
-
     public string $birthDate = '';
     public string $phone = '';
+    public string $street = '';
+    public string $exteriorNumber = '';
+    public string $interiorNumber = '';
+    public string $neighborhood = '';
+    public string $postalCode = '';
+    public string $city = '';
+    public string $municipality = '';
+    public string $state = '';
+    public string $country = 'México';
+    public string $emergencyContactName = '';
+    public string $emergencyContactPhone = '';
+    public string $emergencyContactRelationship = '';
+    public string $guardianMode = 'new';
+    public string $guardianName = '';
+    public string $guardianRelationship = 'mother';
+    public string $guardianUsername = '';
+    public string $guardianEmail = '';
+    public string $guardianPassword = '';
+    public string $guardianPassword_confirmation = '';
+    public string $existingGuardianUsername = '';
+    public string $guardianSearch = '';
+    #[Locked]
+    public ?int $selectedGuardianUserId = null;
 
     private function institutionId(): int
     {
-        return app(InstitutionAccessService::class)
-            ->authorize('academic.configure');
+        $institutionId = app(
+            InstitutionAccessService::class
+        )->authorize('academic.configure');
+
+        $institution = Institution::query()
+            ->whereKey($institutionId)
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        abort_unless(
+            $institution->education_level === 'university',
+            403
+        );
+
+        return $institutionId;
     }
 
     public function updatedSearch(): void
@@ -49,30 +92,111 @@ class ManageStudents extends Component
         $this->resetPage();
     }
 
+    public function updatedGuardianMode(): void
+    {
+        $this->resetValidation();
+
+        $this->reset([
+            'guardianName',
+            'guardianUsername',
+            'guardianEmail',
+            'guardianPassword',
+            'guardianPassword_confirmation',
+            'existingGuardianUsername',
+            'guardianSearch',
+        ]);
+
+        $this->selectedGuardianUserId = null;
+        $this->guardianRelationship = 'mother';
+    }
+
+    public function updatedGuardianSearch(): void
+    {
+        $this->selectedGuardianUserId = null;
+        $this->resetValidation('selectedGuardianUserId');
+    }
+
+    public function selectExistingGuardian(int $userId): void
+    {
+        $guardian = app(GuardianDirectoryService::class)
+            ->find($this->institutionId(), $userId);
+
+        if (!$guardian) {
+            throw ValidationException::withMessages([
+                'selectedGuardianUserId' =>
+                    'El familiar seleccionado no está disponible.',
+            ]);
+        }
+
+        $this->selectedGuardianUserId = $userId;
+        $this->resetValidation('selectedGuardianUserId');
+    }
+
     public function createStudent(): void
     {
         $institutionId = $this->institutionId();
 
-        $this->name = trim($this->name);
-        $this->studentNumber = Str::upper(
-            trim($this->studentNumber)
+        $this->firstName = trim($this->firstName);
+        $this->paternalSurname = trim($this->paternalSurname);
+        $this->maternalSurname = trim($this->maternalSurname);
+
+        $this->curp = Str::upper(
+            trim($this->curp)
         );
-        $this->email = Str::lower(trim($this->email));
+
+        $this->username = Str::lower(
+            trim($this->username)
+        );
+
+        $this->email = Str::lower(
+            trim($this->email)
+        );
+
+        $this->guardianName = trim($this->guardianName);
+
+        $this->guardianUsername = Str::lower(
+            trim($this->guardianUsername)
+        );
+        $this->guardianEmail = Str::lower(
+            trim($this->guardianEmail)
+        );
+        $this->existingGuardianUsername = Str::lower(
+            trim($this->existingGuardianUsername)
+        );
 
         $data = $this->validate([
-            'name' => [
+            'firstName' => [
                 'required',
                 'string',
-                'min:3',
-                'max:150',
+                'min:2',
+                'max:100',
             ],
-            'studentNumber' => [
+            'paternalSurname' => [
                 'required',
                 'string',
-                'max:40',
-                'regex:/^[A-Z0-9_-]+$/',
-                Rule::unique('students', 'student_number')
-                    ->where('institution_id', $institutionId),
+                'max:100',
+            ],
+            'maternalSurname' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+            'curp' => [
+                'nullable',
+                'string',
+                'size:18',
+                'regex:/^[A-Z0-9]{18}$/',
+            ],
+            'username' => [
+                'required',
+                'string',
+                'min:4',
+                'max:60',
+                'regex:/^[a-z0-9._-]+$/',
+                Rule::unique(
+                    'institution_memberships',
+                    'username'
+                )->where('institution_id', $institutionId),
             ],
             'email' => [
                 'required',
@@ -98,10 +222,106 @@ class ManageStudents extends Component
                 'string',
                 'max:25',
             ],
+            'street' => ['nullable', 'string', 'max:150'],
+            'exteriorNumber' => ['nullable', 'string', 'max:20'],
+            'interiorNumber' => ['nullable', 'string', 'max:20'],
+            'neighborhood' => ['nullable', 'string', 'max:120'],
+            'postalCode' => ['nullable', 'string', 'max:10'],
+            'city' => ['nullable', 'string', 'max:120'],
+            'municipality' => ['nullable', 'string', 'max:120'],
+            'state' => ['nullable', 'string', 'max:120'],
+            'country' => ['nullable', 'string', 'max:100'],
+
+            'emergencyContactName' => [
+                'nullable',
+                'string',
+                'max:150',
+            ],
+            'emergencyContactPhone' => [
+                'nullable',
+                'string',
+                'max:25',
+            ],
+            'emergencyContactRelationship' => [
+                'nullable',
+                'string',
+                'max:60',
+            ],
+            'guardianMode' => [
+                'required',
+                Rule::in(['new', 'existing', 'none']),
+            ],
+            'guardianRelationship' => [
+                'exclude_if:guardianMode,none',
+                'required',
+                Rule::in(['mother', 'father', 'guardian', 'other']),
+            ],
+            'guardianName' => [
+                'exclude_unless:guardianMode,new',
+                'required',
+                'string',
+                'min:3',
+                'max:150',
+            ],
+            'guardianUsername' => [
+                'exclude_unless:guardianMode,new',
+                'required',
+                'string',
+                'min:4',
+                'max:60',
+                'regex:/^[a-z0-9._-]+$/',
+                Rule::unique(
+                    'institution_memberships',
+                    'username'
+                )->where('institution_id', $institutionId),
+            ],
+            'guardianEmail' => [
+                'exclude_unless:guardianMode,new',
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email'),
+            ],
+            'guardianPassword' => [
+                'exclude_unless:guardianMode,new',
+                'required',
+                'confirmed',
+                Password::min(12)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ],
+            'selectedGuardianUserId' => [
+                'exclude_unless:guardianMode,existing',
+                'required',
+                'integer',
+            ],
         ]);
 
+        if ($data['guardianMode'] === 'new') {
+            if ($data['guardianUsername'] === $data['username']) {
+                throw ValidationException::withMessages([
+                    'guardianUsername' =>
+                        'El tutor y el alumno deben tener usuarios diferentes.',
+                ]);
+            }
+
+            if ($data['guardianEmail'] === $data['email']) {
+                throw ValidationException::withMessages([
+                    'guardianEmail' =>
+                        'El tutor necesita un correo distinto al del alumno.',
+                ]);
+            }
+        }
+
+        $fullName = implode(' ', array_filter([
+            $data['firstName'],
+            $data['paternalSurname'],
+            $data['maternalSurname'] ?? null,
+        ], fn($value) => filled($value)));
+
         try {
-            DB::transaction(function () use ($institutionId, $data) {
+            $studentNumber = DB::transaction(function () use ($institutionId, $data, $fullName) {
                 $role = Role::query()
                     ->where('name', 'alumno')
                     ->where('guard_name', 'web')
@@ -109,18 +329,19 @@ class ManageStudents extends Component
 
                 // 1. Crear la cuenta de acceso.
                 $user = User::create([
-                    'name' => $data['name'],
+                    'name' => $fullName,
                     'email' => $data['email'],
-                    'password' => Hash::make(
-                        $data['password']
-                    ),
+                    'password' => Hash::make($data['password']),
+                    'must_change_password' => true,
                 ]);
 
                 // 2. Registrar la pertenencia institucional.
                 InstitutionMembership::create([
                     'institution_id' => $institutionId,
                     'user_id' => $user->id,
+                    'username' => $data['username'],
                     'status' => 'active',
+                    'joined_at' => now(),
                 ]);
 
                 // 3. Asignar el rol en el contexto institucional.
@@ -137,15 +358,167 @@ class ManageStudents extends Component
                     setPermissionsTeamId($previousTeamId);
                 }
 
+                $generatedNumber = app(
+                    StudentNumberService::class
+                )->generate(
+                        $institutionId,
+                        $data['firstName'],
+                        $data['paternalSurname'],
+                        $data['maternalSurname'] ?? null
+                    );
+
                 // 4. Crear el expediente del alumno.
-                Student::create([
+
+                $student = Student::create([
                     'institution_id' => $institutionId,
                     'user_id' => $user->id,
-                    'student_number' => $data['studentNumber'],
+
+                    'student_number' => $generatedNumber,
+
+                    'first_name' => $data['firstName'],
+                    'paternal_surname' => $data['paternalSurname'],
+                    'maternal_surname' => $data['maternalSurname'] ?: null,
+                    'curp' => $data['curp'] ?: null,
+
                     'birth_date' => $data['birthDate'] ?: null,
-                    'phone' => trim($data['phone'] ?? '') ?: null,
+
+                    'street' => trim($data['street'] ?? '') ?: null,
+                    'exterior_number' => trim($data['exteriorNumber'] ?? '') ?: null,
+                    'interior_number' => trim($data['interiorNumber'] ?? '') ?: null,
+                    'neighborhood' => trim($data['neighborhood'] ?? '') ?: null,
+                    'postal_code' => trim($data['postalCode'] ?? '') ?: null,
+                    'city' => trim($data['city'] ?? '') ?: null,
+                    'municipality' => trim($data['municipality'] ?? '') ?: null,
+                    'state' => trim($data['state'] ?? '') ?: null,
+                    'country' => trim($data['country'] ?? '') ?: null,
+
+                    'emergency_contact_name' =>
+                        trim($data['emergencyContactName'] ?? '') ?: null,
+
+                    'emergency_contact_phone' =>
+                        trim($data['emergencyContactPhone'] ?? '') ?: null,
+
+                    'emergency_contact_relationship' =>
+                        trim($data['emergencyContactRelationship'] ?? '') ?: null,
+
+
                     'status' => 'active',
                 ]);
+
+
+                if ($data['guardianMode'] !== 'none') {
+
+                    if ($data['guardianMode'] === 'new') {
+
+                        $guardianRole = Role::query()
+                            ->where('name', 'familiar')
+                            ->where('guard_name', 'web')
+                            ->firstOrFail();
+
+                        $guardianUser = User::create([
+                            'name' => $data['guardianName'],
+                            'email' => $data['guardianEmail'],
+                            'password' => Hash::make(
+                                $data['guardianPassword']
+                            ),
+                            'must_change_password' => true,
+                        ]);
+
+                        InstitutionMembership::create([
+                            'institution_id' => $institutionId,
+                            'user_id' => $guardianUser->id,
+                            'username' => $data['guardianUsername'],
+                            'status' => 'active',
+                            'joined_at' => now(),
+                        ]);
+
+                        GuardianProfile::create([
+                            'institution_id' => $institutionId,
+                            'user_id' => $guardianUser->id,
+                            'full_name' => $data['guardianName'],
+                            'phone' => null,
+                            'alternate_phone' => null,
+                        ]);
+
+                        $previousTeamId = getPermissionsTeamId();
+
+                        try {
+                            setPermissionsTeamId($institutionId);
+
+                            $guardianUser->unsetRelation('roles');
+                            $guardianUser->unsetRelation('permissions');
+
+                            $guardianUser->assignRole($guardianRole);
+                        } finally {
+                            setPermissionsTeamId($previousTeamId);
+                        }
+
+                    } else {
+
+                        $membership = InstitutionMembership::query()
+                            ->where('institution_id', $institutionId)
+                            ->where(
+                                'user_id',
+                                $data['selectedGuardianUserId']
+                            )
+                            ->where('status', 'active')
+                            ->with('user')
+                            ->first();
+
+                        if (!$membership || !$membership->user) {
+                            throw ValidationException::withMessages([
+                                'existingGuardianUsername' =>
+                                    'No se encontró un familiar activo con ese usuario.',
+                            ]);
+                        }
+
+                        $guardianUser = $membership->user;
+
+                        // Comprobar el rol en el contexto institucional.
+                        $previousTeamId = getPermissionsTeamId();
+
+                        try {
+                            setPermissionsTeamId($institutionId);
+
+                            $guardianUser->unsetRelation('roles');
+                            $guardianUser->unsetRelation('permissions');
+
+                            if (!$guardianUser->hasRole('familiar')) {
+                                throw ValidationException::withMessages([
+                                    'existingGuardianUsername' =>
+                                        'La cuenta seleccionada no tiene el rol familiar.',
+                                ]);
+                            }
+                        } finally {
+                            setPermissionsTeamId($previousTeamId);
+                        }
+                    }
+
+                    $alreadyLinked = StudentGuardian::query()
+                        ->where('institution_id', $institutionId)
+                        ->where('student_id', $student->id)
+                        ->where('guardian_user_id', $guardianUser->id)
+                        ->exists();
+
+                    if ($alreadyLinked) {
+                        throw ValidationException::withMessages([
+                            'guardianMode' =>
+                                'Este familiar ya está vinculado al estudiante.',
+                        ]);
+                    }
+
+                    StudentGuardian::create([
+                        'institution_id' => $institutionId,
+                        'student_id' => $student->id,
+                        'guardian_user_id' => $guardianUser->id,
+                        'relationship' => $data['guardianRelationship'],
+                        'status' => 'pending',
+                        'verified_by' => null,
+                        'verified_at' => null,
+                    ]);
+                }
+                return $generatedNumber;
+
             });
         } catch (QueryException $exception) {
             if (
@@ -162,20 +535,50 @@ class ManageStudents extends Component
         }
 
         $this->reset([
-            'name',
-            'studentNumber',
+            'firstName',
+            'paternalSurname',
+            'maternalSurname',
+            'curp',
+            'username',
             'email',
             'password',
             'password_confirmation',
             'birthDate',
             'phone',
+            'street',
+            'exteriorNumber',
+            'interiorNumber',
+            'neighborhood',
+            'postalCode',
+            'city',
+            'municipality',
+            'state',
+            'country',
+            'emergencyContactName',
+            'emergencyContactPhone',
+            'emergencyContactRelationship',
         ]);
 
+        $this->guardianMode = 'new';
+        $this->guardianRelationship = 'mother';
         $this->resetPage();
+        $this->country = 'México';
+        $message = 'Estudiante registrado correctamente. Matrícula: '
+            . $studentNumber;
 
-        session()->flash(
-            'success',
-            'Estudiante registrado con su cuenta de acceso.'
+        $this->guardianSearch = '';
+        $this->selectedGuardianUserId = null;
+
+        if ($data['guardianMode'] === 'new') {
+            $message .= '. Cuenta familiar creada; vínculo pendiente de verificación.';
+        } elseif ($data['guardianMode'] === 'existing') {
+            $message .= '. Tutor existente vinculado; pendiente de verificación.';
+        }
+
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: $message
         );
     }
 
@@ -197,27 +600,45 @@ class ManageStudents extends Component
             ->when($term !== '', function ($query) use ($term) {
                 $query->where(function ($search) use ($term) {
                     $search
-                        ->where(
-                            'student_number',
-                            'like',
-                            "%{$term}%"
+                        ->where('student_number', 'like', "%{$term}%")
+                        ->orWhereRaw(
+                            "CONCAT_WS(' ', first_name, paternal_surname, maternal_surname) LIKE ?",
+                            ["%{$term}%"]
                         )
-                        ->orWhereHas(
-                            'user',
-                            fn($userQuery) => $userQuery
+                        ->orWhereHas('user', function ($userQuery) use ($term) {
+                            $userQuery
                                 ->where('name', 'like', "%{$term}%")
-                                ->orWhere('email', 'like', "%{$term}%")
-                        );
+                                ->orWhere('email', 'like', "%{$term}%");
+                        });
                 });
             })
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(15);
+        $guardianDirectory = app(GuardianDirectoryService::class);
+
+        $guardianOptions = $this->guardianMode === 'existing'
+            ? $guardianDirectory->search(
+                $institutionId,
+                $this->guardianSearch
+            )
+            : collect();
+
+        $selectedGuardian = $this->selectedGuardianUserId !== null
+            ? $guardianDirectory->find(
+                $institutionId,
+                $this->selectedGuardianUserId
+            )
+            : null;
 
         return view(
             'livewire.academic.students.manage-students',
-            compact('students')
-        )->layout('layouts.academic', [
+            compact(
+                'students',
+                'guardianOptions',
+                'selectedGuardian'
+            )
+        )->layout('institution.layouts.app', [
                     'title' => 'Estudiantes',
                 ]);
     }

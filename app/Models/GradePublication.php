@@ -26,7 +26,7 @@ class GradePublication extends Model
         return $this->belongsTo(GradingPeriod::class);
     }
 
-    public function publisher(): BelongsTo
+    public function publishedBy(): BelongsTo
     {
         return $this->belongsTo(
             User::class,

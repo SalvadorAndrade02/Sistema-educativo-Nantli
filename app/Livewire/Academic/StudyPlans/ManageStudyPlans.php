@@ -115,7 +115,7 @@ class ManageStudyPlans extends Component
         );
 
         $this->redirectRoute(
-            'academic.study-plans.index',
+            'institution.academic.study-plans.index',
             ['plan' => $plan->id],
             navigate: false
         );
@@ -178,9 +178,10 @@ class ManageStudyPlans extends Component
 
         $this->catalogSubjectId = '';
 
-        session()->flash(
-            'success',
-            'Asignatura autorizada para la carrera.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Asignatura autorizada para la carrera.'
         );
     }
 
@@ -282,9 +283,10 @@ class ManageStudyPlans extends Component
         $this->subjectId = '';
         $this->semester = '';
 
-        session()->flash(
-            'success',
-            'La asignatura se agregó al plan de estudios.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'La asignatura se agregó al plan de estudios.'
         );
     }
 
@@ -318,9 +320,10 @@ class ManageStudyPlans extends Component
                 ->delete();
         });
 
-        session()->flash(
-            'success',
-            'La asignatura se retiró del plan.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'La asignatura se retiró del plan.'
         );
     }
 
@@ -421,9 +424,10 @@ class ManageStudyPlans extends Component
             ])->save();
         });
 
-        session()->flash(
-            'success',
-            'Plan de estudios publicado correctamente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Plan de estudios publicado correctamente.'
         );
     }
 
@@ -451,39 +455,55 @@ class ManageStudyPlans extends Component
         $subjects = collect();
         $unlinkedSubjects = collect();
 
+        // Primero buscamos el plan seleccionado.
+        if ($this->selectedPlanId !== '') {
+
+            $selectedPlan = StudyPlan::query()
+                ->whereHas(
+                    'studyProgram',
+                    fn($query) => $query
+                        ->where('institution_id', $institutionId)
+                        ->where('education_level', 'university')
+                )
+                ->with([
+                    'studyProgram',
+                    'planSubjects' => fn($query) => $query
+                        ->with('subject')
+                        ->orderBy('semester')
+                        ->orderBy('position'),
+                ])
+                ->find($this->selectedPlanId);
+        }
+
+        // Después cargamos las materias relacionadas.
         if ($selectedPlan) {
+
             $programId = $selectedPlan->study_program_id;
 
-            // Materias autorizadas para esta carrera.
             $subjects = Subject::query()
                 ->where('institution_id', $institutionId)
                 ->where('education_level', 'university')
                 ->where('status', 'active')
                 ->whereHas(
                     'studyPrograms',
-                    fn($query) =>
-                        $query->where(
-                            'study_programs.id',
-                            $programId
-                        )
+                    fn($query) => $query
+                        ->where('study_programs.id', $programId)
                 )
                 ->orderBy('name')
                 ->get();
 
-            // Materias que todavía NO están vinculadas
-            // a la carrera, pero existen en el catálogo.
+            // Materias del catálogo que aún no
+            // están autorizadas para esta carrera.
             if ($selectedPlan->status === 'draft') {
+
                 $unlinkedSubjects = Subject::query()
                     ->where('institution_id', $institutionId)
                     ->where('education_level', 'university')
                     ->where('status', 'active')
                     ->whereDoesntHave(
                         'studyPrograms',
-                        fn($query) =>
-                            $query->where(
-                                'study_programs.id',
-                                $programId
-                            )
+                        fn($query) => $query
+                            ->where('study_programs.id', $programId)
                     )
                     ->orderBy('name')
                     ->get();
@@ -519,7 +539,7 @@ class ManageStudyPlans extends Component
                 'plans',
                 'selectedPlan'
             )
-        )->layout('layouts.academic', [
+        )->layout('institution.layouts.app', [
                     'title' => 'Planes de estudio',
                 ]);
     }
@@ -537,12 +557,13 @@ class ManageStudyPlans extends Component
             $institutionId = $this->institutionId();
 
             $exists = StudyPlan::query()
+                ->whereKey((int) $requestedPlan)
                 ->whereHas(
                     'studyProgram',
-                    fn($query) =>
-                        $query->where('institution_id', $institutionId)
+                    fn($query) => $query
+                        ->where('institution_id', $institutionId)
+                        ->where('education_level', 'university')
                 )
-                ->whereKey((int) $requestedPlan)
                 ->exists();
 
             if ($exists) {

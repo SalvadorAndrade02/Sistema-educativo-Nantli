@@ -12,12 +12,14 @@ class GuardianAccessService
         $user = auth()->user();
 
         abort_unless($user, 401);
-
         $institutionId = (int) session('institution_id');
 
-        abort_unless($institutionId > 0, 403);
+        $membershipId = (int) session('institution_membership_id');
+
+        abort_unless($membershipId > 0, 403);
 
         $hasMembership = DB::table('institution_memberships')
+            ->where('id', $membershipId)
             ->where('institution_id', $institutionId)
             ->where('user_id', $user->id)
             ->where('status', 'active')
@@ -26,8 +28,10 @@ class GuardianAccessService
         abort_unless($hasMembership, 403);
 
         setPermissionsTeamId($institutionId);
+        $user->unsetRelation('roles');
+        $user->unsetRelation('permissions');
 
-        abort_unless($user->hasRole('tutor'), 403);
+        abort_unless($user->hasRole('familiar'), 403);
 
         return $institutionId;
     }
@@ -42,13 +46,12 @@ class GuardianAccessService
             ->where('guardian_user_id', auth()->id())
             ->where('student_id', $studentId)
             ->where('status', 'active')
+            ->whereNotNull('verified_at')
             ->whereHas(
                 'student',
-                fn($query) =>
-                    $query->where(
-                        'institution_id',
-                        $institutionId
-                    )->where('status', 'active')
+                fn($query) => $query
+                    ->where('institution_id', $institutionId)
+                    ->where('status', 'active')
             )
             ->with('student.user')
             ->firstOrFail();

@@ -2,10 +2,10 @@
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
         <div>
-            <a href="{{ route('academic.center') }}" class="text-sm font-semibold text-sky-700 hover:underline">
-                ← Volver al Centro académico
+            <a href="{{ route('institution.dashboard') }}" class="text-sm font-semibold text-[#145c55] hover:underline">
+                ← Volver al panel institucional
             </a>
-            <p class="mt-5 text-sm font-semibold text-sky-700">
+            <p class="mt-5 text-sm font-semibold text-[#145c55]">
                 Gestión académica
             </p>
             <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">
@@ -18,7 +18,7 @@
 
         @if (!$showCreateForm)
             <button type="button" wire:click="openCreateForm"
-                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#15213d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e]">
+                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#145c55] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0f4a43]">
                 + Nuevo ciclo escolar
             </button>
         @endif
@@ -109,13 +109,21 @@
                     </div>
                 </div>
 
-                <div class="rounded-xl border border-sky-100 bg-sky-50 p-4">
-                    <p class="text-sm font-semibold text-sky-900">
+                <div class="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+                    <p class="text-sm font-semibold text-emerald-900">
                         ¿Qué sucederá al guardar?
                     </p>
-                    <p class="mt-2 text-sm leading-6 text-sky-800">
-                        El ciclo se registrará como borrador.
-                        Podrás reutilizar carreras y planes existentes.
+                    <p class="mt-2 text-sm leading-6 text-emerald-800">
+                        El ciclo se registrará como borrador usando
+                        la configuración académica de tu institución.
+
+                        @if ($institution->education_level === 'university')
+                            Podrás reutilizar carreras y planes existentes.
+                        @else
+                            La configuración de grados, grupos y evaluaciones
+                            se habilitará conforme completemos el soporte de este nivel.
+                        @endif
+
                         No se copiarán alumnos ni calificaciones.
                     </p>
                 </div>
@@ -127,7 +135,7 @@
                     </button>
 
                     <button type="submit" wire:loading.attr="disabled" wire:target="createCycle"
-                        class="rounded-xl bg-[#15213d] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#24365e] disabled:opacity-50">
+                        class="rounded-xl bg-[#145c55] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0f4a43] disabled:opacity-50">
                         Crear ciclo escolar
                     </button>
                 </div>
@@ -173,9 +181,17 @@
                     </div>
 
                     <div class="mt-5 flex justify-end border-t border-slate-100 pt-4">
-                        <a href="{{ route('academic.cycles.prepare', ['cycle' => $cycle->id,]) }}"
-                            class="inline-flex items-center justify-center rounded-xl border border-[#15213d] px-4 py-2.5 text-sm font-semibold text-[#15213d] transition hover:bg-slate-50">{{ $cycle->status === 'draft' ? 'Continuar configuración' : 'Administrar ciclo' }}
-                        </a>
+                        @if ($institution->education_level === 'university')
+                                    <a href="{{ route('institution.academic.cycles.prepare', ['cycle' => $cycle->id]) }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#145c55] px-4 py-2.5 text-sm font-semibold text-[#145c55]  transition hover:bg-emerald-50">
+                                        {{ $cycle->status === 'draft'
+                            ? 'Continuar configuración'
+                            : 'Administrar ciclo' }}
+                                    </a>
+                        @else
+                            <span class="inline-flex items-center rounded-xl  bg-slate-100 px-4 py-2.5  text-xs font-semibold text-slate-600">
+                                Configuración académica pendiente
+                            </span>
+                        @endif
                     </div>
                 </article>
             @empty

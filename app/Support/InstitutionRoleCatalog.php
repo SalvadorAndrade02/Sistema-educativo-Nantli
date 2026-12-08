@@ -32,6 +32,10 @@ final class InstitutionRoleCatalog
             'grades.correct',
 
             'reports.view',
+            'documents.request',
+            'documents.review',
+            'documents.issue',
+            'documents.revoke',
         ];
 
         return [
@@ -49,6 +53,9 @@ final class InstitutionRoleCatalog
                 'grades.publish',
                 'grades.correct',
                 'reports.view',
+                'documents.review',
+                'documents.issue',
+                'documents.revoke',
             ],
 
             'docente' => [
@@ -72,12 +79,14 @@ final class InstitutionRoleCatalog
                 'dashboard.view',
                 'grades.view',
                 'reports.view',
+                'documents.request',
             ],
 
             'alumno' => [
                 'dashboard.view',
                 'grades.view',
                 'reports.view',
+                'documents.request',
             ],
         ];
     }

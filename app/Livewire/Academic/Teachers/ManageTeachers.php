@@ -16,32 +16,92 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Spatie\Permission\Models\Role;
+use App\Models\Institution;
 
 class ManageTeachers extends Component
 {
     use WithPagination;
 
     public string $search = '';
-
     public string $name = '';
     public string $employeeCode = '';
+    public string $username = '';
     public string $email = '';
     public string $password = '';
     public string $password_confirmation = '';
-
     public string $specialty = '';
     public string $academicDegree = '';
+    public bool $showCreateForm = false;
 
     private function institutionId(): int
     {
-        return app(InstitutionAccessService::class)
-            ->authorize('academic.configure');
+        $institutionId = app(
+            InstitutionAccessService::class
+        )->authorize('academic.configure');
+
+        $institution = Institution::query()
+            ->whereKey($institutionId)
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        abort_unless(
+            array_key_exists(
+                $institution->education_level,
+                config('education_levels', [])
+            ),
+            403,
+            'El nivel educativo de esta institución no está configurado.'
+        );
+
+        return $institutionId;
     }
 
     public function updatedSearch(): void
     {
         $this->resetPage();
     }
+
+
+    public function openCreateForm(): void
+    {
+        $this->institutionId();
+
+        $this->reset([
+            'name',
+            'employeeCode',
+            'username',
+            'email',
+            'password',
+            'password_confirmation',
+            'specialty',
+            'academicDegree',
+        ]);
+
+        $this->resetValidation();
+
+        $this->showCreateForm = true;
+    }
+
+    public function cancelCreateForm(): void
+    {
+        $this->institutionId();
+
+        $this->reset([
+            'name',
+            'employeeCode',
+            'username',
+            'email',
+            'password',
+            'password_confirmation',
+            'specialty',
+            'academicDegree',
+        ]);
+
+        $this->resetValidation();
+
+        $this->showCreateForm = false;
+    }
+
 
     public function createTeacher(): void
     {
@@ -51,6 +111,7 @@ class ManageTeachers extends Component
         $this->employeeCode = Str::upper(
             trim($this->employeeCode)
         );
+        $this->username = Str::lower(trim($this->username));
         $this->email = Str::lower(trim($this->email));
 
         $data = $this->validate([
@@ -68,6 +129,18 @@ class ManageTeachers extends Component
                 Rule::unique('teachers', 'employee_code')
                     ->where('institution_id', $institutionId),
             ],
+            'username' => [
+                'required',
+                'string',
+                'min:4',
+                'max:60',
+                'regex:/^[a-z0-9._-]+$/',
+                Rule::unique(
+                    'institution_memberships',
+                    'username'
+                )->where('institution_id', $institutionId),
+            ],
+
             'email' => [
                 'required',
                 'email',
@@ -106,17 +179,20 @@ class ManageTeachers extends Component
                 $user = User::create([
                     'name' => $data['name'],
                     'email' => $data['email'],
-                    'password' => Hash::make(
-                        $data['password']
-                    ),
+                    'password' => Hash::make($data['password']),
+                    'must_change_password' => true,
                 ]);
+
 
                 // Membresía institucional.
                 InstitutionMembership::create([
                     'institution_id' => $institutionId,
                     'user_id' => $user->id,
+                    'username' => $data['username'],
                     'status' => 'active',
+                    'joined_at' => now(),
                 ]);
+
 
                 // Rol dentro de la institución.
                 $previousTeamId = getPermissionsTeamId();
@@ -162,6 +238,7 @@ class ManageTeachers extends Component
         $this->reset([
             'name',
             'employeeCode',
+            'username',
             'email',
             'password',
             'password_confirmation',
@@ -171,9 +248,12 @@ class ManageTeachers extends Component
 
         $this->resetPage();
 
-        session()->flash(
-            'success',
-            'Docente y cuenta de acceso creados correctamente.'
+        $this->showCreateForm = false;
+
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Docente y cuenta de acceso creados correctamente.'
         );
     }
 
@@ -198,11 +278,13 @@ class ManageTeachers extends Component
             })
             ->orderByDesc('created_at')
             ->paginate(15);
-
+        $institutionLevel = Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
         return view(
             'livewire.academic.teachers.manage-teachers',
-            compact('teachers')
-        )->layout('layouts.academic', [
+            compact('teachers', 'institutionLevel')
+        )->layout('institution.layouts.app', [
                     'title' => 'Docentes',
                 ]);
     }

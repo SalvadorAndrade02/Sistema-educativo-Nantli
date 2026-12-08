@@ -9,11 +9,9 @@ use App\Models\TeacherAssignment;
 use App\Services\StudentGradeService;
 use App\Services\TeacherAccessService;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 class TeacherGradebook extends Component
 {
-    use WithPagination;
 
     public int $assignmentId;
 
@@ -80,7 +78,6 @@ class TeacherGradebook extends Component
 
     public function updatedSearch(): void
     {
-        $this->resetPage();
         $this->cancelEditing();
     }
 
@@ -148,9 +145,10 @@ class TeacherGradebook extends Component
 
         $this->cancelEditing();
 
-        session()->flash(
-            'success',
-            'Calificación guardada correctamente.'
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'Calificación guardada correctamente.'
         );
     }
 
@@ -175,9 +173,9 @@ class TeacherGradebook extends Component
         $term = trim($this->search);
 
         $students = StudentEnrollment::query()
-            ->where('school_group_id', $group->id)
-            ->where('academic_cycle_id', $cycle->id)
-            ->where('status', 'active')
+            ->where('student_enrollments.school_group_id', $group->id)
+            ->where('student_enrollments.academic_cycle_id', $cycle->id)
+            ->where('student_enrollments.status', 'active')
             ->whereHas('student', function ($query) use ($term, $cycle) {
                 $query->where(
                     'institution_id',
@@ -186,27 +184,39 @@ class TeacherGradebook extends Component
 
                 if ($term !== '') {
                     $query->where(function ($search) use ($term) {
+                        $like = "%{$term}%";
+
                         $search
-                            ->where(
-                                'student_number',
-                                'like',
-                                "%{$term}%"
+                            ->where('students.student_number', 'like', $like)
+                            ->orWhereRaw(
+                                "CONCAT_WS(' ',
+                    students.first_name,
+                    students.paternal_surname,
+                    students.maternal_surname
+                ) LIKE ?",
+                                [$like]
                             )
-                            ->orWhereHas(
-                                'user',
-                                fn($user) =>
-                                    $user->where(
-                                        'name',
-                                        'like',
-                                        "%{$term}%"
-                                    )
-                            );
+                            ->orWhereHas('user', function ($user) use ($like) {
+                                $user
+                                    ->where('name', 'like', $like)
+                                    ->orWhere('email', 'like', $like);
+                            });
                     });
                 }
             })
-            ->with('student.user:id,name')
-            ->orderBy('id')
-            ->paginate(15);
+            ->with('student')
+            ->join(
+                'students as s',
+                'student_enrollments.student_id',
+                '=',
+                's.id'
+            )
+            ->select('student_enrollments.*')
+            ->orderBy('s.first_name')
+            ->orderBy('s.paternal_surname')
+            ->orderBy('s.maternal_surname')
+            ->orderBy('student_enrollments.id')
+            ->get();
 
         $grades = $period
             ? StudentGrade::query()
@@ -220,7 +230,7 @@ class TeacherGradebook extends Component
                 )
                 ->whereIn(
                     'student_enrollment_id',
-                    $students->getCollection()->pluck('id')
+                    $students->pluck('id')
                 )
                 ->get()
                 ->keyBy('student_enrollment_id')

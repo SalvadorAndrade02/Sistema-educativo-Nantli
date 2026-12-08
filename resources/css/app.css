@@ -100,3 +100,33 @@ header summary:focus-visible {
     height: 19px;
     pointer-events: none;
 }
+
+/* SweetAlert2 · Identidad Nantli Education */
+
+.nantli-swal-popup {
+    border-radius: 1.125rem !important;
+    font-family: inherit !important;
+    box-shadow: 0 20px 60px rgba(15, 74, 67, 0.13) !important;
+}
+
+.nantli-swal-popup .swal2-title {
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    color: #173b37 !important;
+}
+
+.nantli-swal-popup .swal2-confirm,
+.nantli-swal-popup .swal2-cancel {
+    border-radius: 0.75rem !important;
+    font-weight: 600 !important;
+}
+
+.nantli-swal-popup .swal2-html-container {
+    line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+    .nantli-swal-popup {
+        width: calc(100% - 2rem) !important;
+    }
+}
