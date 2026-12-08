@@ -161,13 +161,13 @@ class AcademicGradeCorrections extends Component
                         ->where('institution_id', $institutionId)
                 )
                 ->with([
-                    'student.user',
+                    'student',
                     'schoolGroup',
                 ])
                 ->get()
                 ->sortBy(
                     fn($item) => mb_strtolower(
-                        $item->student->user->name
+                        $item->student->full_name
                     )
                 );
 
