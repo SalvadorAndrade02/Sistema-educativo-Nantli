@@ -147,7 +147,8 @@
                             </div>
 
                             <h3 class="mt-2 text-lg font-bold text-slate-900">
-                                {{ $request->student->user->name }}
+                                {{ $request->student->full_name
+                                ?: ($request->student->user?->name ?? 'Nombre no registrado') }}
                             </h3>
 
                             <p class="mt-1 text-sm text-slate-500">

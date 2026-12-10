@@ -33,6 +33,7 @@ class ManageStudents extends Component
     public string $paternalSurname = '';
     public string $maternalSurname = '';
     public string $curp = '';
+    public string $accountMode = 'with';
     public string $username = '';
     public string $email = '';
     public string $password = '';
@@ -75,8 +76,12 @@ class ManageStudents extends Component
             ->firstOrFail();
 
         abort_unless(
-            $institution->education_level === 'university',
-            403
+            array_key_exists(
+                $institution->education_level,
+                config('education_levels', [])
+            ),
+            403,
+            'El nivel educativo de esta institución no está configurado.'
         );
 
         return $institutionId;
@@ -92,6 +97,17 @@ class ManageStudents extends Component
         $this->resetPage();
     }
 
+    public function updatedAccountMode(): void
+    {
+        $this->reset([
+            'username',
+            'email',
+            'password',
+            'password_confirmation',
+        ]);
+
+        $this->resetValidation();
+    }
     public function updatedGuardianMode(): void
     {
         $this->resetValidation();
@@ -171,6 +187,10 @@ class ManageStudents extends Component
                 'min:2',
                 'max:100',
             ],
+            'accountMode' => [
+                'required',
+                Rule::in(['with', 'without']),
+            ],
             'paternalSurname' => [
                 'required',
                 'string',
@@ -188,6 +208,7 @@ class ManageStudents extends Component
                 'regex:/^[A-Z0-9]{18}$/',
             ],
             'username' => [
+                Rule::excludeIf($this->accountMode !== 'with'),
                 'required',
                 'string',
                 'min:4',
@@ -199,12 +220,14 @@ class ManageStudents extends Component
                 )->where('institution_id', $institutionId),
             ],
             'email' => [
+                Rule::excludeIf($this->accountMode !== 'with'),
                 'required',
                 'email',
                 'max:255',
                 Rule::unique('users', 'email'),
             ],
             'password' => [
+                Rule::excludeIf($this->accountMode !== 'with'),
                 'required',
                 'confirmed',
                 Password::min(12)
@@ -298,7 +321,10 @@ class ManageStudents extends Component
             ],
         ]);
 
-        if ($data['guardianMode'] === 'new') {
+        if (
+            $data['guardianMode'] === 'new' &&
+            $data['accountMode'] === 'with'
+        ) {
             if ($data['guardianUsername'] === $data['username']) {
                 throw ValidationException::withMessages([
                     'guardianUsername' =>
@@ -322,40 +348,45 @@ class ManageStudents extends Component
 
         try {
             $studentNumber = DB::transaction(function () use ($institutionId, $data, $fullName) {
-                $role = Role::query()
-                    ->where('name', 'alumno')
-                    ->where('guard_name', 'web')
-                    ->firstOrFail();
+                // La cuenta del estudiante es opcional.
+                $user = null;
 
-                // 1. Crear la cuenta de acceso.
-                $user = User::create([
-                    'name' => $fullName,
-                    'email' => $data['email'],
-                    'password' => Hash::make($data['password']),
-                    'must_change_password' => true,
-                ]);
+                if ($data['accountMode'] === 'with') {
+                    $role = Role::query()
+                        ->where('name', 'alumno')
+                        ->where('guard_name', 'web')
+                        ->firstOrFail();
 
-                // 2. Registrar la pertenencia institucional.
-                InstitutionMembership::create([
-                    'institution_id' => $institutionId,
-                    'user_id' => $user->id,
-                    'username' => $data['username'],
-                    'status' => 'active',
-                    'joined_at' => now(),
-                ]);
+                    // Crear la cuenta de acceso.
+                    $user = User::create([
+                        'name' => $fullName,
+                        'email' => $data['email'],
+                        'password' => Hash::make($data['password']),
+                        'must_change_password' => true,
+                    ]);
 
-                // 3. Asignar el rol en el contexto institucional.
-                $previousTeamId = getPermissionsTeamId();
+                    // Registrar la pertenencia institucional.
+                    InstitutionMembership::create([
+                        'institution_id' => $institutionId,
+                        'user_id' => $user->id,
+                        'username' => $data['username'],
+                        'status' => 'active',
+                        'joined_at' => now(),
+                    ]);
 
-                try {
-                    setPermissionsTeamId($institutionId);
+                    // Asignar el rol correspondiente.
+                    $previousTeamId = getPermissionsTeamId();
 
-                    $user->unsetRelation('roles');
-                    $user->unsetRelation('permissions');
+                    try {
+                        setPermissionsTeamId($institutionId);
 
-                    $user->assignRole($role);
-                } finally {
-                    setPermissionsTeamId($previousTeamId);
+                        $user->unsetRelation('roles');
+                        $user->unsetRelation('permissions');
+
+                        $user->assignRole($role);
+                    } finally {
+                        setPermissionsTeamId($previousTeamId);
+                    }
                 }
 
                 $generatedNumber = app(
@@ -371,7 +402,7 @@ class ManageStudents extends Component
 
                 $student = Student::create([
                     'institution_id' => $institutionId,
-                    'user_id' => $user->id,
+                    'user_id' => $user?->id,
 
                     'student_number' => $generatedNumber,
 
@@ -535,6 +566,7 @@ class ManageStudents extends Component
         }
 
         $this->reset([
+            'accountMode',
             'firstName',
             'paternalSurname',
             'maternalSurname',

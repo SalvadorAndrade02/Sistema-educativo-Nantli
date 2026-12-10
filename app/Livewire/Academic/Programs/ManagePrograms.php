@@ -18,7 +18,18 @@ class ManagePrograms extends Component
     public string $totalSemesters = '8';
     public string $description = '';
 
+    public function mount(): void
+    {
+        $institutionId = $this->authorizedInstitutionId();
 
+        $educationLevel = Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
+
+        $this->totalSemesters = $educationLevel === 'high_school'
+            ? '6'
+            : '8';
+    }
     private function authorizedInstitutionId(): int
     {
         $institutionId = app(
@@ -33,9 +44,13 @@ class ManagePrograms extends Component
             ->firstOrFail();
 
         abort_unless(
-            $institution->education_level === 'university',
+            in_array(
+                $institution->education_level,
+                ['high_school', 'university'],
+                true
+            ),
             403,
-            'La gestión de carreras todavía está disponible únicamente para universidades.'
+            'Este módulo está disponible para preparatoria y universidad.'
         );
 
         return $institutionId;
@@ -45,6 +60,9 @@ class ManagePrograms extends Component
     public function save(): void
     {
         $institutionId = $this->authorizedInstitutionId();
+        $educationLevel = (string) Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
 
         // Normalizamos la clave antes de validarla.
         $this->code = strtoupper(trim($this->code));
@@ -84,14 +102,14 @@ class ManagePrograms extends Component
                 'Ya existe un programa con esta clave en la institución.',
         ]);
 
-        DB::transaction(function () use ($validated, $institutionId) {
+        DB::transaction(function () use ($validated, $institutionId, $educationLevel) {
             StudyProgram::create([
                 'institution_id' => $institutionId,
 
                 'name' => trim($validated['name']),
                 'code' => $validated['code'],
 
-                'education_level' => 'university',
+                'education_level' => $educationLevel,
 
                 'total_semesters' =>
                     (int) $validated['totalSemesters'],
@@ -117,15 +135,19 @@ class ManagePrograms extends Component
     public function render()
     {
         $institutionId = $this->authorizedInstitutionId();
+        $educationLevel = (string) Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
 
         return view(
             'livewire.academic.programs.manage-programs',
             [
                 'programs' => StudyProgram::query()
                     ->where('institution_id', $institutionId)
-                    ->where('education_level', 'university')
+                    ->where('education_level', $educationLevel)
                     ->orderBy('name')
                     ->paginate(10),
+                    'educationLevel' => $educationLevel,
             ]
 
         )->layout('institution.layouts.app', [

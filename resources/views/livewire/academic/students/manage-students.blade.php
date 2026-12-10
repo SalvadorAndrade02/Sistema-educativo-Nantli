@@ -21,11 +21,43 @@
                 Registrar estudiante
             </h2>
             <p class="mt-2 text-sm text-slate-500">
-                El alumno tendrá una cuenta de acceso.
+                Registra el expediente académico del estudiante
+                y decide si necesita una cuenta para ingresar al sistema.
                 La inscripción a un grupo se realizará posteriormente.
             </p>
         </div>
         <form wire:submit="createStudent" class="space-y-6">
+
+            @if ($errors->any())
+                <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+
+                    <p class="font-bold">
+                        No se pudo registrar al estudiante
+                    </p>
+
+                    <p class="mt-1">
+                        Revisa los siguientes datos:
+                    </p>
+
+                    <ul class="mt-3 list-disc space-y-1 pl-5">
+
+                        @foreach ($errors->getMessages() as $field => $messages)
+                            @foreach ($messages as $message)
+                                <li>
+                                    <strong>{{ $field }}:</strong>
+                                    {{ $message }}
+                                </li>
+                            @endforeach
+                        @endforeach
+
+                    </ul>
+                    <p class="mt-3 border-t border-red-200 pt-3 text-xs">
+                        Modo de cuenta: {{ $accountMode }}
+                        | Modo familiar: {{ $guardianMode }}
+                    </p>
+                </div>
+            @endif
+
             <div class="grid gap-5 md:grid-cols-2">
                 <div>
                     <label for="student-first-name" class="mb-2 block text-sm font-semibold text-slate-900">
@@ -98,43 +130,6 @@
                 </div>
 
                 <div>
-                    <label for="student-username" class="mb-2 block text-sm font-semibold text-slate-900">
-                        Usuario institucional
-                    </label>
-
-                    <input id="student-username" type="text" wire:model="username" maxlength="60" autocomplete="off"
-                        placeholder="alumno2026001"
-                        class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-[#145c55] focus:ring-2 focus:ring-emerald-100">
-                    <p class="mt-2 text-xs text-slate-500">
-                        El estudiante ingresará con el CCT de su institución,
-                        este usuario y su contraseña.
-                    </p>
-
-                    @error('username')
-                        <p class="mt-2 text-sm text-red-600">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
-
-
-                <div>
-                    <label for="student-email" class="mb-2 block text-sm font-semibold">
-                        Correo de acceso
-                    </label>
-
-                    <input id="student-email" type="email" wire:model="email" autocomplete="off"
-                        placeholder="alumno@institucion.edu.mx"
-                        class="w-full rounded-xl border border-slate-300 px-4 py-3">
-
-                    @error('email')
-                        <p class="mt-2 text-sm text-red-600">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
-
-                <div>
                     <label for="student-phone" class="mb-2 block text-sm font-semibold">
                         Teléfono (opcional)
                     </label>
@@ -165,54 +160,150 @@
                 </div>
             </div>
 
-            <div class="border-t border-slate-100 pt-6">
 
-                <h3 class="text-lg font-bold">
-                    Cuenta del estudiante
-                </h3>
+            <section class="border-t border-slate-100 pt-6">
 
-                <p class="mt-2 text-sm text-slate-500">
-                    La contraseña se almacenará mediante hash.
-                    No aparecerá posteriormente en el expediente.
-                </p>
+                <fieldset>
+                    <legend class="text-lg font-bold text-slate-900">
+                        Acceso del estudiante
+                    </legend>
 
-                <div class="mt-5 grid gap-5 md:grid-cols-2">
+                    <p class="mt-2 text-sm text-slate-500">
+                        El expediente y la matrícula se crearán en ambas modalidades.
+                        La cuenta de acceso es opcional.
+                    </p>
 
-                    <div>
-                        <label for="student-password" class="mb-2 block text-sm font-semibold">
-                            Contraseña inicial
+                    <div class="mt-5 grid gap-4 sm:grid-cols-2">
+
+                        <label class="flex cursor-pointer gap-3 rounded-2xl border p-4 transition
+                {{ $accountMode === 'without'
+    ? 'border-[#145c55] bg-emerald-50 ring-1 ring-[#145c55]'
+    : 'border-slate-200 bg-white hover:border-emerald-200' }}">
+
+                            <input type="radio" name="student-account-mode" wire:model.live="accountMode"
+                                value="without" class="mt-1 accent-[#145c55]">
+
+                            <span class="space-y-1">
+                                <span class="block text-sm font-semibold text-slate-900">
+                                    Sin cuenta de acceso
+                                </span>
+
+                                <span class="block text-xs leading-relaxed text-slate-600">
+                                    El alumno tendrá expediente, matrícula,
+                                    inscripciones y calificaciones sin necesitar
+                                    usuario ni contraseña.
+                                </span>
+                            </span>
                         </label>
 
-                        <input id="student-password" type="password" wire:model="password" autocomplete="new-password"
-                            class="w-full rounded-xl border border-slate-300 px-4 py-3">
+                        <label class="flex cursor-pointer gap-3 rounded-2xl border p-4 transition
+                {{ $accountMode === 'with'
+    ? 'border-[#145c55] bg-emerald-50 ring-1 ring-[#145c55]'
+    : 'border-slate-200 bg-white hover:border-emerald-200' }}">
 
-                        @error('password')
-                            <p class="mt-2 text-sm text-red-600">
-                                {{ $message }}
-                            </p>
-                        @enderror
-                    </div>
+                            <input type="radio" name="student-account-mode" wire:model.live="accountMode" value="with"
+                                class="mt-1 accent-[#145c55]">
 
-                    <div>
-                        <label for="student-password-confirm" class="mb-2 block text-sm font-semibold">
-                            Confirmar contraseña
+                            <span class="space-y-1">
+                                <span class="block text-sm font-semibold text-slate-900">
+                                    Con cuenta de acceso
+                                </span>
+
+                                <span class="block text-xs leading-relaxed text-slate-600">
+                                    Además del expediente académico, el estudiante
+                                    tendrá credenciales para ingresar a su portal.
+                                </span>
+                            </span>
                         </label>
 
-                        <input id="student-password-confirm" type="password" wire:model="password_confirmation"
-                            autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-4 py-3">
                     </div>
 
-                </div>
+                    @error('accountMode')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </fieldset>
 
-                <p class="mt-3 text-xs text-slate-500">
-                    Utiliza al menos 12 caracteres con mayúsculas,
-                    minúsculas, números y símbolos.
-                </p>
-                <p class="mt-2 text-xs font-medium text-[#145c55]">
-                    El estudiante deberá cambiar su contraseña
-                    durante el primer inicio de sesión.
-                </p>
-            </div>
+                @if ($accountMode === 'with')
+
+                    <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50/60 p-5">
+
+                        <h4 class="text-base font-bold text-slate-900">
+                            Credenciales de acceso
+                        </h4>
+
+                        <p class="mt-1 text-sm text-slate-500">
+                            El estudiante deberá cambiar su contraseña
+                            durante el primer inicio de sesión.
+                        </p>
+
+                        <div class="mt-5 grid gap-5 md:grid-cols-2">
+                            <div>
+                                <label for="student-username" class="mb-2 block text-sm font-semibold text-slate-900">
+                                    Usuario institucional *
+                                </label>
+                                <input id="student-username" type="text" wire:model="username" maxlength="60"
+                                    autocomplete="off" placeholder="alumno2026001"
+                                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-[#145c55] focus:ring-2 focus:ring-emerald-100">
+
+                                <p class="mt-2 text-xs text-slate-500">
+                                    Utilizará el CCT, este usuario y su contraseña.
+                                </p>
+
+                                @error('username')
+                                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label for="student-email" class="mb-2 block text-sm font-semibold text-slate-900">
+                                    Correo de acceso *
+                                </label>
+                                <input id="student-email" type="email" wire:model="email" autocomplete="off"
+                                    placeholder="alumno@institucion.edu.mx"
+                                    class="w-full rounded-xl border border-slate-300 px-4 py-3">
+
+                                @error('email')
+                                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label for="student-password" class="mb-2 block text-sm font-semibold text-slate-900">
+                                    Contraseña inicial *
+                                </label>
+                                <input id="student-password" type="password" wire:model="password"
+                                    autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-4 py-3">
+                                @error('password')
+                                    <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label for="student-password-confirm"
+                                    class="mb-2 block text-sm font-semibold text-slate-900">
+                                    Confirmar contraseña *
+                                </label>
+                                <input id="student-password-confirm" type="password" wire:model="password_confirmation"
+                                    autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-4 py-3">
+                            </div>
+                        </div>
+                        <p class="mt-4 text-xs text-slate-500">
+                            Utiliza al menos 12 caracteres con mayúsculas,
+                            minúsculas, números y símbolos.
+                        </p>
+                    </div>
+                @else
+                    <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                        <p class="text-sm font-semibold text-[#145c55]">
+                            Registro sin credenciales
+                        </p>
+                        <p class="mt-1 text-sm leading-relaxed text-slate-600">
+                            No se creará una cuenta de inicio de sesión.
+                            El estudiante podrá tener matrícula, grupo,
+                            calificaciones y familiares vinculados.
+                            La habilitación posterior de su cuenta
+                            se incorporará en una próxima etapa.
+                        </p>
+                    </div>
+                @endif
+            </section>
 
             <section class="border-t border-slate-100 pt-6">
                 <div class="mb-5">
@@ -243,10 +334,11 @@
                             </label>
 
                             <input id="student-{{ $field }}" type="{{ $type }}" wire:model="{{ $field }}"
-                                placeholder="{{ $placeholder }}" class="w-full rounded-xl border border-slate-300
-                                                                           px-4 py-3 text-sm outline-none transition
-                                                                           focus:border-[#145c55]
-                                                                           focus:ring-2 focus:ring-emerald-100">
+                                placeholder="{{ $placeholder }}"
+                                class="w-full rounded-xl border border-slate-300
+                                                                                                   px-4 py-3 text-sm outline-none transition
+                                                                                                   focus:border-[#145c55]
+                                                                                                   focus:ring-2 focus:ring-emerald-100">
 
                             @error($field)
                                 <p class="mt-2 text-xs text-red-600">
@@ -464,11 +556,9 @@
 
                 <button type="submit" wire:loading.attr="disabled" wire:target="createStudent"
                     class="rounded-xl bg-[#145c55] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0f4a43] disabled:opacity-50">
-
                     <span wire:loading.remove wire:target="createStudent">
-                        Registrar estudiante y crear acceso
+                        {{ $accountMode === 'with' ? 'Registrar estudiante y crear acceso' : 'Registrar estudiante' }}
                     </span>
-
                     <span wire:loading wire:target="createStudent">
                         Guardando...
                     </span>
@@ -567,9 +657,9 @@
                     </span>
 
                     <a href="{{ route('institution.academic.students.show', ['student' => $student->id,]) }}" class="inline-flex min-h-10 items-center justify-center
-                                                   rounded-xl border border-emerald-200
-                                                   px-4 py-2 text-sm font-semibold text-[#145c55]
-                                                   transition hover:bg-emerald-50">
+                                                                           rounded-xl border border-emerald-200
+                                                                           px-4 py-2 text-sm font-semibold text-[#145c55]
+                                                                           transition hover:bg-emerald-50">
                         Ver expediente
                     </a>
 

@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
 use App\Models\Institution;
+use Illuminate\Database\Eloquent\Builder;
 
 class ManageEnrollments extends Component
 {
@@ -36,8 +37,12 @@ class ManageEnrollments extends Component
             ->firstOrFail();
 
         abort_unless(
-            $institution->education_level === 'university',
-            403
+            array_key_exists(
+                $institution->education_level,
+                config('education_levels', [])
+            ),
+            403,
+            'El nivel educativo de esta institución no está configurado.'
         );
 
         return $institutionId;
@@ -82,39 +87,85 @@ class ManageEnrollments extends Component
             return null;
         }
 
+        $institutionId = $this->institutionId();
+
+        $educationLevel = Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
+
         return AcademicCycle::query()
-            ->where('institution_id', $this->institutionId())
-            ->where('education_level', 'university')
+            ->where('institution_id', $institutionId)
+            ->where('education_level', $educationLevel)
+            ->whereIn('status', ['draft', 'active'])
             ->find((int) $this->selectedCycleId);
     }
+    private function eligibleGroupsQuery(AcademicCycle $cycle): Builder
+    {
+        $level = (string) $cycle->education_level;
+
+        $organization = config(
+            "education_levels.{$level}.organization"
+        );
+
+        $query = SchoolGroup::query()
+            ->where('academic_cycle_id', $cycle->id)
+            ->where('status', 'active');
+
+        // Preescolar, primaria y secundaria.
+        if ($organization === 'grade') {
+            return $query
+                ->whereIn(
+                    'grade',
+                    config("education_levels.{$level}.grades", [])
+                )
+                ->whereNull('study_program_id')
+                ->whereNull('study_plan_id')
+                ->whereNull('semester');
+        }
+
+        // Preparatoria y universidad.
+        if ($organization === 'semester') {
+            return $query
+                ->whereNotNull('semester')
+                ->whereHas(
+                    'studyProgram',
+                    fn(Builder $program) => $program
+                        ->where('institution_id', $cycle->institution_id)
+                        ->where('education_level', $level)
+                        ->where('status', 'active')
+                )
+                ->whereHas(
+                    'studyPlan',
+                    fn(Builder $plan) => $plan
+                        ->where('status', 'published')
+                        ->whereColumn(
+                            'study_plans.study_program_id',
+                            'school_groups.study_program_id'
+                        )
+                );
+        }
+
+        // No aceptar organizaciones académicas desconocidas.
+        return $query->whereRaw('1 = 0');
+    }
+
 
     private function selectedGroup(): ?SchoolGroup
     {
         $cycle = $this->selectedCycle();
 
-        if (!$cycle || !ctype_digit($this->selectedGroupId)) {
+        if (
+            !$cycle ||
+            !ctype_digit($this->selectedGroupId)
+        ) {
             return null;
         }
 
-        return SchoolGroup::query()
-            ->where('academic_cycle_id', $cycle->id)
-            ->where('status', 'active')
-            ->whereHas(
-                'studyProgram',
-                fn($query) =>
-                    $query->where(
-                        'institution_id',
-                        $this->institutionId()
-                    )
-            )
-            ->whereHas(
-                'studyPlan',
-                fn($query) =>
-                    $query->where('status', 'published')
-            )
+        return $this->eligibleGroupsQuery($cycle)
             ->with(['studyProgram', 'studyPlan'])
             ->find((int) $this->selectedGroupId);
     }
+
 
     public function selectStudent(int $studentId): void
     {
@@ -156,12 +207,15 @@ class ManageEnrollments extends Component
             'selectedGroupId' => ['required', 'integer'],
             'selectedStudentId' => ['required', 'integer'],
         ]);
+        $educationLevel = (string) Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
 
         try {
-            DB::transaction(function () use ($institutionId, $data) {
+            DB::transaction(function () use ($institutionId, $data, $educationLevel) {
                 $cycle = AcademicCycle::query()
                     ->where('institution_id', $institutionId)
-                    ->where('education_level', 'university')
+                    ->where('education_level', $educationLevel)
                     ->whereKey((int) $data['selectedCycleId'])
                     ->lockForUpdate()
                     ->firstOrFail();
@@ -181,34 +235,9 @@ class ManageEnrollments extends Component
                     ]);
                 }
 
-                $group = SchoolGroup::query()
+                $group = $this->eligibleGroupsQuery($cycle)
                     ->whereKey((int) $data['selectedGroupId'])
-                    ->where('academic_cycle_id', $cycle->id)
-                    ->where('status', 'active')
-                    ->whereHas(
-                        'studyProgram',
-                        fn($query) =>
-                            $query->where(
-                                'institution_id',
-                                $institutionId
-                            )
-                    )
-                    ->whereHas(
-                        'studyPlan',
-                        fn($query) =>
-                            $query->where('status', 'published')
-                    )
                     ->firstOrFail();
-
-                if (
-                    (int) $group->studyProgram->id !==
-                    (int) $group->studyPlan->study_program_id
-                ) {
-                    throw ValidationException::withMessages([
-                        'selectedGroupId' =>
-                            'El grupo tiene un plan incompatible.',
-                    ]);
-                }
 
                 $student = Student::query()
                     ->where('institution_id', $institutionId)
@@ -270,37 +299,37 @@ class ManageEnrollments extends Component
     {
         $institutionId = $this->institutionId();
 
+        $educationLevel = Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
+
         $cycles = AcademicCycle::query()
             ->where('institution_id', $institutionId)
-            ->where('education_level', 'university')
+            ->where('education_level', $educationLevel)
             ->whereIn('status', ['draft', 'active'])
             ->orderByDesc('starts_at')
             ->get();
 
         $cycle = $this->selectedCycle();
 
+        $educationLevel = (string) Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
+
+        $isGradeOrganized = config(
+            "education_levels.{$educationLevel}.organization"
+        ) === 'grade';
+
         $groups = $cycle
-            ? SchoolGroup::query()
-                ->where('academic_cycle_id', $cycle->id)
-                ->where('status', 'active')
-                ->whereHas(
-                    'studyProgram',
-                    fn($query) =>
-                        $query->where(
-                            'institution_id',
-                            $institutionId
-                        )
+            ? $this->eligibleGroupsQuery($cycle)
+                ->with(['studyProgram', 'studyPlan'])
+                ->orderBy(
+                    $isGradeOrganized ? 'grade' : 'semester'
                 )
-                ->whereHas(
-                    'studyPlan',
-                    fn($query) =>
-                        $query->where('status', 'published')
-                )
-                ->with('studyProgram')
-                ->orderBy('semester')
                 ->orderBy('code')
                 ->get()
             : collect();
+
 
         $group = $this->selectedGroup();
 
@@ -414,7 +443,8 @@ class ManageEnrollments extends Component
                 'group',
                 'studentResults',
                 'selectedStudent',
-                'enrollments'
+                'enrollments',
+                'isGradeOrganized'
             )
         )->layout('institution.layouts.app', [
                     'title' => 'Inscripciones',
@@ -437,7 +467,12 @@ class ManageEnrollments extends Component
 
         $exists = AcademicCycle::query()
             ->where('institution_id', $institutionId)
-            ->where('education_level', 'university')
+            ->where(
+                'education_level',
+                Institution::query()
+                    ->whereKey($institutionId)
+                    ->value('education_level')
+            )
             ->whereIn('status', ['draft', 'active'])
             ->whereKey((int) $cycleId)
             ->exists();

@@ -27,6 +27,11 @@ class StudentProfile extends Component
 {
     #[Locked]
     public int $studentId;
+    // Credenciales para habilitar el acceso del estudiante.
+    public string $accessUsername = '';
+    public string $accessEmail = '';
+    public string $accessPassword = '';
+    public string $accessPassword_confirmation = '';
     public string $firstName = '';
     public string $paternalSurname = '';
     public string $maternalSurname = '';
@@ -74,8 +79,12 @@ class StudentProfile extends Component
             ->firstOrFail();
 
         abort_unless(
-            $institution->education_level === 'university',
-            403
+            array_key_exists(
+                $institution->education_level,
+                config('education_levels', [])
+            ),
+            403,
+            'El nivel educativo de esta institución no está configurado.'
         );
 
         return $institutionId;
@@ -249,6 +258,159 @@ class StudentProfile extends Component
             'nantli:notify',
             type: 'success',
             message: 'El expediente del estudiante se actualizó correctamente.'
+        );
+    }
+
+    public function activateStudentAccess(): void
+    {
+        $student = $this->student();
+        $institutionId = $this->institutionId();
+
+        // No duplicar cuentas de acceso.
+        if ($student->user_id !== null) {
+            throw ValidationException::withMessages([
+                'accessUsername' =>
+                    'Este estudiante ya tiene una cuenta de acceso.',
+            ]);
+        }
+
+        if ($student->status !== 'active') {
+            throw ValidationException::withMessages([
+                'accessUsername' =>
+                    'Solo se puede habilitar el acceso de estudiantes activos.',
+            ]);
+        }
+
+        if (blank($student->full_name)) {
+            throw ValidationException::withMessages([
+                'accessUsername' =>
+                    'Completa el nombre del estudiante antes de habilitar su cuenta.',
+            ]);
+        }
+
+        $this->accessUsername = Str::lower(
+            trim($this->accessUsername)
+        );
+
+        $this->accessEmail = Str::lower(
+            trim($this->accessEmail)
+        );
+
+        $data = $this->validate([
+            'accessUsername' => [
+                'required',
+                'string',
+                'min:4',
+                'max:60',
+                'regex:/^[a-z0-9._-]+$/',
+                Rule::unique(
+                    'institution_memberships',
+                    'username'
+                )->where('institution_id', $institutionId),
+            ],
+
+            'accessEmail' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email'),
+            ],
+
+            'accessPassword' => [
+                'required',
+                'confirmed',
+                Password::min(12)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ],
+        ]);
+
+        try {
+            DB::transaction(function () use ($student, $institutionId, $data) {
+                // Bloquear el expediente durante la operación.
+                $record = Student::query()
+                    ->where('institution_id', $institutionId)
+                    ->lockForUpdate()
+                    ->findOrFail($student->id);
+
+                if ($record->user_id !== null) {
+                    throw ValidationException::withMessages([
+                        'accessUsername' =>
+                            'La cuenta de este estudiante ya fue habilitada.',
+                    ]);
+                }
+
+                $role = Role::query()
+                    ->where('name', 'alumno')
+                    ->where('guard_name', 'web')
+                    ->firstOrFail();
+
+                // 1. Crear la cuenta.
+                $user = User::create([
+                    'name' => $record->full_name,
+                    'email' => $data['accessEmail'],
+                    'password' => Hash::make(
+                        $data['accessPassword']
+                    ),
+                    'must_change_password' => true,
+                ]);
+
+                // 2. Registrar la membresía institucional.
+                InstitutionMembership::create([
+                    'institution_id' => $institutionId,
+                    'user_id' => $user->id,
+                    'username' => $data['accessUsername'],
+                    'status' => 'active',
+                    'joined_at' => now(),
+                ]);
+
+                // 3. Asignar el rol dentro de la institución.
+                $previousTeamId = getPermissionsTeamId();
+
+                try {
+                    setPermissionsTeamId($institutionId);
+
+                    $user->unsetRelation('roles');
+                    $user->unsetRelation('permissions');
+
+                    $user->assignRole($role);
+                } finally {
+                    setPermissionsTeamId($previousTeamId);
+                }
+
+                // 4. Vincular la cuenta al expediente existente.
+                $record->update([
+                    'user_id' => $user->id,
+                ]);
+            });
+        } catch (QueryException $exception) {
+            if (
+                ($exception->errorInfo[0] ?? null) === '23000'
+                && (int) ($exception->errorInfo[1] ?? 0) === 1062
+            ) {
+                throw ValidationException::withMessages([
+                    'accessUsername' =>
+                        'El usuario o correo ya está registrado. Verifica los datos.',
+                ]);
+            }
+
+            throw $exception;
+        }
+
+        $this->reset([
+            'accessUsername',
+            'accessEmail',
+            'accessPassword',
+            'accessPassword_confirmation',
+        ]);
+
+        $this->resetValidation();
+
+        $this->dispatch(
+            'nantli:notify',
+            type: 'success',
+            message: 'La cuenta de acceso del estudiante fue habilitada correctamente.'
         );
     }
 
@@ -707,19 +869,42 @@ class StudentProfile extends Component
     {
         $student = $this->student();
         $institutionId = $this->institutionId();
+        $studentAccessMembership = $student->user_id !== null
+            ? InstitutionMembership::query()
+                ->where('institution_id', $institutionId)
+                ->where('user_id', $student->user_id)
+                ->first()
+            : null;
 
+
+        $educationLevel = (string) Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
+
+        $isBasicLevel = config(
+            "education_levels.{$educationLevel}.organization"
+        ) === 'grade';
+
+        // Recuperar inscripciones sin exigir carrera universitaria.
         $academicEnrollment = StudentEnrollment::query()
             ->where('student_id', $student->id)
             ->whereHas(
                 'academicCycle',
-                fn($query) => $query
-                    ->where('institution_id', $institutionId)
+                fn($query) =>
+                    $query->where('institution_id', $institutionId)
             )
-            ->whereHas(
-                'schoolGroup.studyProgram',
-                fn($query) => $query
-                    ->where('institution_id', $institutionId)
-            )
+            ->whereHas('schoolGroup', function ($query) use ($institutionId) {
+                $query
+                    ->whereColumn(
+                        'school_groups.academic_cycle_id',
+                        'student_enrollments.academic_cycle_id'
+                    )
+                    ->whereHas(
+                        'academicCycle',
+                        fn($cycle) =>
+                            $cycle->where('institution_id', $institutionId)
+                    );
+            })
             ->with([
                 'academicCycle',
                 'schoolGroup.studyProgram',
@@ -732,7 +917,9 @@ class StudentProfile extends Component
         $academicRecord = null;
         $academicRecordUnavailable = false;
 
-        if ($academicEnrollment) {
+        // El servicio actual de calificaciones usa planes por semestre.
+        // Educación básica requiere un tratamiento distinto.
+        if ($academicEnrollment && !$isBasicLevel) {
             if ($academicEnrollment->schoolGroup?->studyPlan) {
                 $academicRecord = app(AcademicRecordService::class)
                     ->forEnrollment(
@@ -743,6 +930,7 @@ class StudentProfile extends Component
                 $academicRecordUnavailable = true;
             }
         }
+
 
 
         $guardians = StudentGuardian::query()
@@ -801,6 +989,9 @@ class StudentProfile extends Component
                 'academicEnrollment',
                 'academicRecord',
                 'academicRecordUnavailable',
+                'educationLevel',
+                'isBasicLevel',
+                'studentAccessMembership',
             )
         )->layout('institution.layouts.app', [
                     'title' => 'Expediente del estudiante',

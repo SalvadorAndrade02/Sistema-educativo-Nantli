@@ -35,9 +35,9 @@
                     Clave de la asignatura
                 </label>
 
-                <input id="subject-code" type="text" wire:model="code" maxlength="50" placeholder="PROG-101"
+                <input id="subject-code" type="text" wire:model="code" maxlength="50"
+                    placeholder="{{ $educationLevel === 'high_school' ? 'MAT-101' : 'PROG-101' }}"
                     class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]">
-
                 @error('code')
                     <p class="mt-2 text-sm text-red-600">
                         {{ $message }}
@@ -50,7 +50,8 @@
                     Nombre
                 </label>
 
-                <input id="subject-name" type="text" wire:model="name" maxlength="180" placeholder="Programación I"
+                <input id="subject-name" type="text" wire:model="name" maxlength="180"
+                    placeholder="{{ $educationLevel === 'high_school' ? 'Matemáticas I' : 'Programación I' }}"
                     class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]">
 
                 @error('name')

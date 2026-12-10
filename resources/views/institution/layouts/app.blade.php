@@ -191,10 +191,31 @@ if ($canManageBasicAcademic || $canManageHighSchoolCycles) {
                 'active' => 'institution.academic.teachers.index',
                 'icon' => 'teacher',
             ],
+            [
+                'label' => 'Estudiantes',
+                'route' => 'institution.academic.students.index',
+                'active' => 'institution.academic.students.*',
+                'icon' => 'student',
+            ],
         ],
     ];
 }
 
+// Inscripciones para educación básica y preparatoria.
+// Universidad ya cuenta con esta opción en su navegación.
+if ($canManageBasicAcademic || $canManageHighSchoolCycles) {
+    $navigationGroups[] = [
+        'title' => 'Asignaciones',
+        'items' => [
+            [
+                'label' => 'Inscribir estudiantes',
+                'route' => 'institution.academic.enrollments.index',
+                'active' => 'institution.academic.enrollments.*',
+                'icon' => 'clipboard',
+            ],
+        ],
+    ];
+}
 
 if ($canManageBasicAcademic) {
     $navigationGroups[] = [
@@ -227,6 +248,18 @@ if ($canManageHighSchoolCycles) {
                 'route' => 'institution.academic.cycles.index',
                 'active' => 'institution.academic.cycles.*',
                 'icon' => 'calendar',
+            ],
+            [
+                'label' => 'Programas académicos',
+                'route' => 'institution.academic.programs.index',
+                'active' => 'institution.academic.programs.*',
+                'icon' => 'graduation',
+            ],
+            [
+                'label' => 'Materias',
+                'route' => 'institution.academic.subjects.index',
+                'active' => 'institution.academic.subjects.*',
+                'icon' => 'book',
             ],
         ],
     ];

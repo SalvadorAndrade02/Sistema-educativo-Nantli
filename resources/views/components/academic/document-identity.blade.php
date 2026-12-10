@@ -93,7 +93,8 @@
         <div>
             <p class="text-xs text-slate-500">Nombre completo</p>
             <p class="mt-1 font-semibold text-slate-900">
-                {{ $student->user->name }}
+                {{ $student->full_name
+                ?: ($student->user?->name ?? 'Nombre no registrado') }}
             </p>
         </div>
 

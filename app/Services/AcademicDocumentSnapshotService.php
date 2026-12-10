@@ -8,7 +8,9 @@ use Illuminate\Validation\ValidationException;
 
 class AcademicDocumentSnapshotService
 {
-    public function __construct(private AcademicRecordService $records) {}
+    public function __construct(private AcademicRecordService $records)
+    {
+    }
 
     public function build(AcademicDocumentRequest $request): array
     {
@@ -18,6 +20,22 @@ class AcademicDocumentSnapshotService
             (int) $request->student->institution_id === (int) $request->institution_id,
             403
         );
+        // Obtener el nombre desde el expediente académico.
+        $studentName = trim($request->student->full_name);
+
+        // Compatibilidad con expedientes antiguos sin nombres separados.
+        if ($studentName === '') {
+            $studentName = trim(
+                (string) ($request->student->user?->name ?? '')
+            );
+        }
+
+        // Evitar emitir documentos oficiales sin identificar al alumno.
+        if ($studentName === '') {
+            throw ValidationException::withMessages([
+                'issuance' => 'El expediente del estudiante no tiene un nombre completo. Actualiza sus datos antes de emitir el documento.',
+            ]);
+        }
 
         $snapshot = [
             'schema_version' => 1,
@@ -27,7 +45,7 @@ class AcademicDocumentSnapshotService
                 'cct' => $request->institution->cct,
             ],
             'student' => [
-                'name' => $request->student->user->name,
+                'name' => $studentName,
                 'student_number' => $request->student->student_number,
             ],
         ];
@@ -42,8 +60,8 @@ class AcademicDocumentSnapshotService
                 ->whereKey($request->student_enrollment_id)
                 ->where('student_id', $request->student_id)
                 ->where('academic_cycle_id', $request->academic_cycle_id)
-                ->whereHas('academicCycle', fn ($q) => $q->where('institution_id', $request->institution_id))
-                ->whereHas('schoolGroup.studyProgram', fn ($q) => $q->where('institution_id', $request->institution_id))
+                ->whereHas('academicCycle', fn($q) => $q->where('institution_id', $request->institution_id))
+                ->whereHas('schoolGroup.studyProgram', fn($q) => $q->where('institution_id', $request->institution_id))
                 ->firstOrFail();
 
             $record = $this->records->forEnrollment(
@@ -57,11 +75,11 @@ class AcademicDocumentSnapshotService
 
             $enrollments = StudentEnrollment::query()
                 ->where('student_id', $request->student_id)
-                ->whereHas('academicCycle', fn ($q) => $q->where('institution_id', $request->institution_id))
-                ->whereHas('schoolGroup.studyProgram', fn ($q) => $q->where('institution_id', $request->institution_id))
+                ->whereHas('academicCycle', fn($q) => $q->where('institution_id', $request->institution_id))
+                ->whereHas('schoolGroup.studyProgram', fn($q) => $q->where('institution_id', $request->institution_id))
                 ->with('academicCycle')
                 ->get()
-                ->sortBy(fn ($e) => sprintf('%s-%012d', (string) ($e->academicCycle->starts_at ?? ''), $e->id));
+                ->sortBy(fn($e) => sprintf('%s-%012d', (string) ($e->academicCycle->starts_at ?? ''), $e->id));
 
             if ($enrollments->isEmpty()) {
                 throw ValidationException::withMessages([
@@ -95,7 +113,7 @@ class AcademicDocumentSnapshotService
 
     private function entry(array $record): array
     {
-        $periods = $record['periods']->map(fn ($p) => [
+        $periods = $record['periods']->map(fn($p) => [
             'id' => (int) $p->id,
             'name' => $p->name,
         ])->values()->all();

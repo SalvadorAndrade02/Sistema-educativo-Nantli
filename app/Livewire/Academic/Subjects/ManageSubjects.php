@@ -35,9 +35,13 @@ class ManageSubjects extends Component
             ->firstOrFail();
 
         abort_unless(
-            $institution->education_level === 'university',
+            in_array(
+                $institution->education_level,
+                ['high_school', 'university'],
+                true
+            ),
             403,
-            'El catálogo universitario no está disponible para este nivel educativo.'
+            'El catálogo de asignaturas está disponible para preparatoria y universidad.'
         );
 
         return $institutionId;
@@ -52,6 +56,9 @@ class ManageSubjects extends Component
     public function save(): void
     {
         $institutionId = $this->authorizedInstitutionId();
+        $educationLevel = (string) Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
 
         $this->code = strtoupper(trim($this->code));
         $this->name = trim($this->name);
@@ -87,14 +94,14 @@ class ManageSubjects extends Component
         ]);
 
         try {
-            DB::transaction(function () use ($validated, $institutionId) {
+            DB::transaction(function () use ($validated, $institutionId, $educationLevel) {
                 Subject::create([
                     'institution_id' => $institutionId,
                     'code' => $validated['code'],
                     'name' => $validated['name'],
                     'description' =>
                         trim($validated['description'] ?? ''),
-                    'education_level' => 'university',
+                    'education_level' => $educationLevel,
                     'status' => 'active',
                 ]);
             });
@@ -126,10 +133,13 @@ class ManageSubjects extends Component
     public function render()
     {
         $institutionId = $this->authorizedInstitutionId();
+        $educationLevel = (string) Institution::query()
+            ->whereKey($institutionId)
+            ->value('education_level');
 
         $subjects = Subject::query()
             ->where('institution_id', $institutionId)
-            ->where('education_level', 'university')
+            ->where('education_level', $educationLevel)
             ->when(
                 trim($this->search) !== '',
                 function ($query) {
@@ -149,6 +159,7 @@ class ManageSubjects extends Component
             'livewire.academic.subjects.manage-subjects',
             [
                 'subjects' => $subjects,
+                'educationLevel' => $educationLevel,
             ]
         )->layout('institution.layouts.app', [
                     'title' => 'Asignaturas',

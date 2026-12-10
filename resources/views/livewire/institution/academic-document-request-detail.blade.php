@@ -50,7 +50,8 @@
             <div>
                 <p class="text-xs text-slate-500">Nombre completo</p>
                 <p class="mt-1 font-semibold text-slate-900">
-                    {{ $request->student->user->name }}
+                    {{ $request->student->full_name
+                    ?: ($request->student->user?->name ?? 'Nombre no registrado') }}
                 </p>
             </div>
 
@@ -269,23 +270,23 @@
                 <div class="mt-5 flex flex-wrap gap-3">
                     @can('documents.issue')
                         <button type="button" x-data="{ confirming: false }" x-bind:disabled="confirming" x-on:click="
-                                                    if (!confirming) {
-                                                        confirming = true;
+                                                                if (!confirming) {
+                                                                    confirming = true;
 
-                                                        window.NantliAlerts.confirm({
-                                                            title: 'Autorizar documento oficial',
-                                                            message: '¿Confirmas que revisaste la información académica y deseas autorizar la emisión del documento oficial?',
-                                                            confirmText: 'Sí, autorizar y emitir',
-                                                            danger: false
-                                                        }).then(async (result) => {
-                                                            if (result.isConfirmed) {
-                                                                await $wire.issue();
-                                                            }
-                                                        }).finally(() => {
-                                                            confirming = false;
-                                                        });
-                                                    }
-                                                " wire:loading.attr="disabled" wire:target="issue"
+                                                                    window.NantliAlerts.confirm({
+                                                                        title: 'Autorizar documento oficial',
+                                                                        message: '¿Confirmas que revisaste la información académica y deseas autorizar la emisión del documento oficial?',
+                                                                        confirmText: 'Sí, autorizar y emitir',
+                                                                        danger: false
+                                                                    }).then(async (result) => {
+                                                                        if (result.isConfirmed) {
+                                                                            await $wire.issue();
+                                                                        }
+                                                                    }).finally(() => {
+                                                                        confirming = false;
+                                                                    });
+                                                                }
+                                                            " wire:loading.attr="disabled" wire:target="issue"
                             class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#145c55] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#104b45] disabled:cursor-wait disabled:opacity-50">
 
                             <span wire:loading.remove wire:target="issue">
@@ -307,23 +308,23 @@
             @else
 
                 <form x-data="{ confirming: false }" x-on:submit.prevent="
-                            if (!confirming) {
-                                confirming = true;
+                                    if (!confirming) {
+                                        confirming = true;
 
-                                window.NantliAlerts.confirm({
-                                    title: 'Rechazar solicitud académica',
-                                    message: '¿Confirmas que deseas rechazar esta solicitud? El motivo registrado será visible para el solicitante.',
-                                    confirmText: 'Sí, rechazar solicitud',
-                                    danger: true
-                                }).then(async (result) => {
-                                    if (result.isConfirmed) {
-                                        await $wire.reject();
+                                        window.NantliAlerts.confirm({
+                                            title: 'Rechazar solicitud académica',
+                                            message: '¿Confirmas que deseas rechazar esta solicitud? El motivo registrado será visible para el solicitante.',
+                                            confirmText: 'Sí, rechazar solicitud',
+                                            danger: true
+                                        }).then(async (result) => {
+                                            if (result.isConfirmed) {
+                                                await $wire.reject();
+                                            }
+                                        }).finally(() => {
+                                            confirming = false;
+                                        });
                                     }
-                                }).finally(() => {
-                                    confirming = false;
-                                });
-                            }
-                        " class="mt-5 space-y-4">
+                                " class="mt-5 space-y-4">
 
                     <div>
                         <label for="rejection-reason" class="mb-2 block text-sm font-semibold text-slate-700">

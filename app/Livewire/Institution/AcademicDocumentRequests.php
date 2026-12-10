@@ -82,32 +82,25 @@ class AcademicDocumentRequests extends Component
                 fn($query) => $query
                     ->where('type', $type)
             )
-            ->when(
-                $search !== '',
-                function ($query) use ($search) {
-                    $query->where(function ($query) use ($search) {
-                        $query
-                            ->whereHas(
-                                'student',
-                                fn($student) => $student
-                                    ->where(
-                                        'student_number',
-                                        'like',
-                                        "%{$search}%"
-                                    )
+            ->when($search !== '', function ($query) use ($search) {
+                $like = "%{$search}%";
+
+                $query->whereHas('student', function ($student) use ($like) {
+                    $student->where(function ($filter) use ($like) {
+                        $filter
+                            ->where('students.student_number', 'like', $like)
+                            ->orWhereRaw(
+                                "CONCAT_WS(' ', students.first_name, students.paternal_surname, students.maternal_surname) LIKE ?",
+                                [$like]
                             )
-                            ->orWhereHas(
-                                'student.user',
-                                fn($user) => $user
-                                    ->where(
-                                        'name',
-                                        'like',
-                                        "%{$search}%"
-                                    )
-                            );
+                            ->orWhereHas('user', function ($user) use ($like) {
+                                $user
+                                    ->where('name', 'like', $like)
+                                    ->orWhere('email', 'like', $like);
+                            });
                     });
-                }
-            )
+                });
+            })
             ->latest('id')
             ->paginate(10);
 

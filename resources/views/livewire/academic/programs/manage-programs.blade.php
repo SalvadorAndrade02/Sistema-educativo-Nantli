@@ -12,12 +12,17 @@
             </h1>
 
             <p class="mt-2 text-sm text-slate-500">
-                Administra las carreras universitarias
-                disponibles en tu institución.
+                @if ($educationLevel === 'high_school')
+                    Administra los programas de bachillerato
+                    disponibles en tu institución.
+                @else
+                    Administra las carreras universitarias
+                    disponibles en tu institución.
+                @endif
             </p>
         </div>
     </div>
-    
+
     <form wire:submit="save" class="space-y-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
 
         <div class="border-b border-slate-100 pb-5">
@@ -35,13 +40,14 @@
 
             <div>
                 <label for="program-name" class="mb-2 block text-sm font-semibold">
-                    Nombre de la carrera
+                    {{ $educationLevel === 'high_school'
+    ? 'Nombre del programa'
+    : 'Nombre de la carrera' }}
                 </label>
 
                 <input id="program-name" type="text" wire:model="name"
-                    placeholder="Ingeniería en Sistemas Computacionales"
+                    placeholder="{{ $educationLevel === 'high_school' ? 'Ej. Bachillerato General' : 'Ej. Ingeniería en Sistemas Computacionales' }}"
                     class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]">
-
                 @error('name')
                     <p class="mt-2 text-sm text-red-600">
                         {{ $message }}
@@ -54,7 +60,8 @@
                     Clave del programa
                 </label>
 
-                <input id="program-code" type="text" wire:model="code" placeholder="ISC"
+                <input id="program-code" type="text" wire:model="code"
+                    placeholder="{{ $educationLevel === 'high_school' ? 'BACH' : 'ISC' }}"
                     class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#145c55]">
 
                 @error('code')
@@ -131,7 +138,9 @@
             </h2>
 
             <p class="mt-1 text-sm text-slate-500">
-                Carreras disponibles en esta institución.
+                {{ $educationLevel === 'high_school'
+    ? 'Programas de bachillerato registrados en esta institución.'
+    : 'Carreras disponibles en esta institución.' }}
             </p>
         </div>
 
@@ -151,7 +160,7 @@
                     @forelse ($programs as $program)
                         <tr wire:key="program-{{ $program->id }}">
                             <td class="px-6 py-4">
-                                <p class="font-semibold">
+                                <p class=" font-semibold">
                                     {{ $program->name }}
                                 </p>
 
@@ -165,7 +174,6 @@
                             <td class="px-6 py-4">
                                 {{ $program->code }}
                             </td>
-
                             <td class="px-6 py-4">
                                 {{ $program->total_semesters }}
                                 semestres
@@ -191,8 +199,7 @@
         @if ($programs->hasPages())
             <div class="border-t border-slate-100 px-6 py-4">
                 {{ $programs->links() }}
-            </div>
-        @endif
+        </div> @endif
     </section>
 
 </div>
