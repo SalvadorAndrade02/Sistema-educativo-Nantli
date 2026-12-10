@@ -11,7 +11,7 @@
         </h1>
 
         <p class="mt-2 text-sm text-slate-500">
-            Organiza las asignaturas de cada carrera por semestre.
+            Organiza las asignaturas de cada programa académico por semestre.
         </p>
     </header>
 
@@ -27,12 +27,12 @@
             <div class="grid gap-5 md:grid-cols-2">
                 <div>
                     <label for="plan-program" class="mb-2 block text-sm font-semibold">
-                        Carrera
+                        {{ $educationLevel === 'high_school' ? 'Programa de bachillerato' : 'Carrera' }}
                     </label>
 
                     <select id="plan-program" wire:model="programId"
                         class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
-                        <option value="">Selecciona una carrera</option>
+                        <option value="">{{ $educationLevel === 'high_school' ? 'Selecciona un programa' : 'Selecciona una carrera' }}</option>
 
                         @foreach ($programs as $program)
                             <option value="{{ $program->id }}">
@@ -159,7 +159,7 @@
                 <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5">
 
                     <h3 class="text-base font-bold text-slate-900">
-                        Materias autorizadas para la carrera
+                        Materias autorizadas para el programa
                     </h3>
 
                     <p class="mt-2 text-sm text-slate-500">
@@ -201,7 +201,7 @@
                                 wire:target="linkSubjectToProgram"
                                 class="w-full rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 disabled:opacity-50 sm:w-auto">
 
-                                Vincular a carrera
+                                Vincular al programa
                             </button>
                         </div>
                     </div>
@@ -224,7 +224,7 @@
                             class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
 
                             <option value="">
-                                Selecciona una materia de esta carrera
+                                Selecciona una materia del programa
                             </option>
 
                             @foreach ($subjects as $subject)

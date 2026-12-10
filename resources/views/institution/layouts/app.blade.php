@@ -261,6 +261,12 @@ if ($canManageHighSchoolCycles) {
                 'active' => 'institution.academic.subjects.*',
                 'icon' => 'book',
             ],
+            [
+                'label' => 'Planes de estudio',
+                'route' => 'institution.academic.study-plans.index',
+                'active' => 'institution.academic.study-plans.*',
+                'icon' => 'layers',
+            ],
         ],
     ];
 }

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Academic\StudyPlans;
 
+use App\Models\Institution;
 use App\Models\StudyPlan;
 use App\Models\StudyProgram;
 use App\Models\Subject;
@@ -32,6 +33,22 @@ class ManageStudyPlans extends Component
             ->authorize('academic.configure');
     }
 
+    private function educationLevel(int $institutionId): string
+    {
+        $level = Institution::query()
+            ->whereKey($institutionId)
+            ->where('status', 'active')
+            ->value('education_level');
+
+        abort_unless(
+            in_array($level, ['high_school', 'university'], true),
+            403,
+            'Los planes de estudio están disponibles para preparatoria y universidad.'
+        );
+
+        return $level;
+    }
+
     public function updatedSelectedPlanId(): void
     {
         $this->subjectId = '';
@@ -42,6 +59,7 @@ class ManageStudyPlans extends Component
     public function savePlan(): void
     {
         $institutionId = $this->institutionId();
+        $educationLevel = $this->educationLevel($institutionId);
 
         $this->code = strtoupper(trim($this->code));
 
@@ -59,16 +77,16 @@ class ManageStudyPlans extends Component
         ]);
 
         try {
-            $plan = DB::transaction(function () use ($data, $institutionId) {
+            $plan = DB::transaction(function () use ($data, $institutionId, $educationLevel) {
                 $program = StudyProgram::query()
                     ->where('institution_id', $institutionId)
-                    ->where('education_level', 'university')
+                    ->where('education_level', $educationLevel)
                     ->where('status', 'active')
                     ->find($data['programId']);
 
                 if (!$program) {
                     throw ValidationException::withMessages([
-                        'programId' => 'Selecciona una carrera válida.',
+                        'programId' => 'Selecciona un programa académico válido.',
                     ]);
                 }
 
@@ -82,7 +100,7 @@ class ManageStudyPlans extends Component
 
                 if ($exists) {
                     throw ValidationException::withMessages([
-                        'code' => 'La clave o versión ya existe en esta carrera.',
+                        'code' => 'La clave o versión ya existe en este programa.',
                     ]);
                 }
 
@@ -125,19 +143,20 @@ class ManageStudyPlans extends Component
     public function linkSubjectToProgram(): void
     {
         $institutionId = $this->institutionId();
+        $educationLevel = $this->educationLevel($institutionId);
 
         $data = $this->validate([
             'selectedPlanId' => ['required', 'integer'],
             'catalogSubjectId' => ['required', 'integer'],
         ]);
 
-        DB::transaction(function () use ($institutionId, $data) {
+        DB::transaction(function () use ($institutionId, $data, $educationLevel) {
             $plan = StudyPlan::query()
                 ->whereHas(
                     'studyProgram',
                     fn($query) =>
                         $query->where('institution_id', $institutionId)
-                            ->where('education_level', 'university')
+                            ->where('education_level', $educationLevel)
                 )
                 ->whereKey($data['selectedPlanId'])
                 ->lockForUpdate()
@@ -159,7 +178,7 @@ class ManageStudyPlans extends Component
 
             $subject = Subject::query()
                 ->where('institution_id', $institutionId)
-                ->where('education_level', 'university')
+                ->where('education_level', $educationLevel)
                 ->where('status', 'active')
                 ->find($data['catalogSubjectId']);
 
@@ -181,7 +200,7 @@ class ManageStudyPlans extends Component
         $this->dispatch(
             'nantli:notify',
             type: 'success',
-            message: 'Asignatura autorizada para la carrera.'
+            message: 'Asignatura autorizada para el programa académico.'
         );
     }
 
@@ -189,6 +208,7 @@ class ManageStudyPlans extends Component
     public function addSubject(): void
     {
         $institutionId = $this->institutionId();
+        $educationLevel = $this->educationLevel($institutionId);
 
         $data = $this->validate([
             'selectedPlanId' => ['required', 'integer'],
@@ -197,10 +217,11 @@ class ManageStudyPlans extends Component
         ]);
 
         try {
-            DB::transaction(function () use ($data, $institutionId) {
+            DB::transaction(function () use ($data, $institutionId, $educationLevel) {
                 $plan = StudyPlan::query()
-                    ->whereHas('studyProgram', function ($query) use ($institutionId) {
-                        $query->where('institution_id', $institutionId);
+                    ->whereHas('studyProgram', function ($query) use ($institutionId, $educationLevel) {
+                        $query->where('institution_id', $institutionId)
+                            ->where('education_level', $educationLevel);
                     })
                     ->whereKey($data['selectedPlanId'])
                     ->lockForUpdate()
@@ -219,13 +240,13 @@ class ManageStudyPlans extends Component
                     $program->total_semesters
                 ) {
                     throw ValidationException::withMessages([
-                        'semester' => 'El semestre supera la duración de la carrera.',
+                        'semester' => 'El semestre supera la duración del programa.',
                     ]);
                 }
 
                 $subject = Subject::query()
                     ->where('institution_id', $institutionId)
-                    ->where('education_level', 'university')
+                    ->where('education_level', $educationLevel)
                     ->where('status', 'active')
                     ->find($data['subjectId']);
 
@@ -242,7 +263,7 @@ class ManageStudyPlans extends Component
                 if (!$belongsToProgram) {
                     throw ValidationException::withMessages([
                         'subjectId' =>
-                            'Esta asignatura no está autorizada para la carrera seleccionada.',
+                            'Esta asignatura no está autorizada para el programa seleccionado.',
                     ]);
                 }
 
@@ -293,8 +314,9 @@ class ManageStudyPlans extends Component
     public function removeSubject(int $planSubjectId): void
     {
         $institutionId = $this->institutionId();
+        $educationLevel = $this->educationLevel($institutionId);
 
-        DB::transaction(function () use ($institutionId, $planSubjectId) {
+        DB::transaction(function () use ($institutionId, $planSubjectId, $educationLevel) {
             // Primero identificamos el plan dentro de la institución.
             $item = StudyPlanSubject::query()
                 ->whereKey($planSubjectId)
@@ -302,6 +324,7 @@ class ManageStudyPlans extends Component
                     'studyPlan.studyProgram',
                     fn($query) => $query
                         ->where('institution_id', $institutionId)
+                        ->where('education_level', $educationLevel)
                 )
                 ->firstOrFail();
 
@@ -330,18 +353,19 @@ class ManageStudyPlans extends Component
     public function publishPlan(): void
     {
         $institutionId = $this->institutionId();
+        $educationLevel = $this->educationLevel($institutionId);
 
         $data = $this->validate([
             'selectedPlanId' => ['required', 'integer'],
         ]);
 
-        DB::transaction(function () use ($institutionId, $data) {
+        DB::transaction(function () use ($institutionId, $data, $educationLevel) {
             $plan = StudyPlan::query()
                 ->whereHas(
                     'studyProgram',
                     fn($query) => $query
                         ->where('institution_id', $institutionId)
-                        ->where('education_level', 'university')
+                        ->where('education_level', $educationLevel)
                         ->where('status', 'active')
                 )
                 ->whereKey($data['selectedPlanId'])
@@ -370,6 +394,12 @@ class ManageStudyPlans extends Component
                 ]);
             }
 
+            // Solo son válidas materias autorizadas para este programa.
+            $authorizedSubjectIds = $program->subjects()
+                ->pluck('subjects.id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
             // Comprobamos todas las materias y su institución.
             foreach ($items as $item) {
                 $subject = $item->subject;
@@ -377,8 +407,9 @@ class ManageStudyPlans extends Component
                 if (
                     !$subject ||
                     (int) $subject->institution_id !== $institutionId ||
-                    $subject->education_level !== 'university' ||
-                    $subject->status !== 'active'
+                    $subject->education_level !== $educationLevel ||
+                    $subject->status !== 'active' ||
+                    !in_array((int) $subject->id, $authorizedSubjectIds, true)
                 ) {
                     throw ValidationException::withMessages([
                         'selectedPlanId' =>
@@ -434,17 +465,19 @@ class ManageStudyPlans extends Component
     public function render()
     {
         $institutionId = $this->institutionId();
+        $educationLevel = $this->educationLevel($institutionId);
 
         $programs = StudyProgram::query()
             ->where('institution_id', $institutionId)
-            ->where('education_level', 'university')
+            ->where('education_level', $educationLevel)
             ->where('status', 'active')
             ->orderBy('name')
             ->get();
 
         $plans = StudyPlan::query()
-            ->whereHas('studyProgram', function ($query) use ($institutionId) {
-                $query->where('institution_id', $institutionId);
+            ->whereHas('studyProgram', function ($query) use ($institutionId, $educationLevel) {
+                $query->where('institution_id', $institutionId)
+                    ->where('education_level', $educationLevel);
             })
             ->with('studyProgram:id,name,total_semesters')
             ->orderByDesc('id')
@@ -463,7 +496,7 @@ class ManageStudyPlans extends Component
                     'studyProgram',
                     fn($query) => $query
                         ->where('institution_id', $institutionId)
-                        ->where('education_level', 'university')
+                        ->where('education_level', $educationLevel)
                 )
                 ->with([
                     'studyProgram',
@@ -482,7 +515,7 @@ class ManageStudyPlans extends Component
 
             $subjects = Subject::query()
                 ->where('institution_id', $institutionId)
-                ->where('education_level', 'university')
+                ->where('education_level', $educationLevel)
                 ->where('status', 'active')
                 ->whereHas(
                     'studyPrograms',
@@ -498,7 +531,7 @@ class ManageStudyPlans extends Component
 
                 $unlinkedSubjects = Subject::query()
                     ->where('institution_id', $institutionId)
-                    ->where('education_level', 'university')
+                    ->where('education_level', $educationLevel)
                     ->where('status', 'active')
                     ->whereDoesntHave(
                         'studyPrograms',
@@ -510,21 +543,6 @@ class ManageStudyPlans extends Component
             }
         }
 
-        if ($this->selectedPlanId !== '') {
-            $selectedPlan = StudyPlan::query()
-                ->whereHas('studyProgram', function ($query) use ($institutionId) {
-                    $query->where('institution_id', $institutionId);
-                })
-                ->with([
-                    'studyProgram',
-                    'planSubjects' => fn($query) =>
-                        $query->with('subject')
-                            ->orderBy('semester')
-                            ->orderBy('position'),
-                ])
-                ->find($this->selectedPlanId);
-        }
-
         if ($selectedPlan && $selectedPlan->status !== 'draft') {
             $this->subjectId = '';
             $this->semester = '';
@@ -533,6 +551,7 @@ class ManageStudyPlans extends Component
         return view(
             'livewire.academic.study-plans.manage-study-plans',
             compact(
+                'educationLevel',
                 'programs',
                 'subjects',
                 'unlinkedSubjects',
@@ -546,7 +565,8 @@ class ManageStudyPlans extends Component
 
     public function mount(): void
     {
-        $this->institutionId();
+        $institutionId = $this->institutionId();
+        $educationLevel = $this->educationLevel($institutionId);
 
         $requestedPlan = request()->query('plan');
 
@@ -554,15 +574,13 @@ class ManageStudyPlans extends Component
             is_scalar($requestedPlan) &&
             ctype_digit((string) $requestedPlan)
         ) {
-            $institutionId = $this->institutionId();
-
             $exists = StudyPlan::query()
                 ->whereKey((int) $requestedPlan)
                 ->whereHas(
                     'studyProgram',
                     fn($query) => $query
                         ->where('institution_id', $institutionId)
-                        ->where('education_level', 'university')
+                        ->where('education_level', $educationLevel)
                 )
                 ->exists();
 
